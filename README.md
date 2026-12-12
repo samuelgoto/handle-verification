@@ -7,26 +7,29 @@ This is the working area for the individual Internet-Drafts that let web applica
 * [Editor's Copy](https://samuelgoto.github.io/handle-verification/draft-goto-handle-verification.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-goto-handle-verification)
 
-Defines the protocol, which is the same for every handle type: the issuers, the HVT request, the HVT, key binding, and verification. It also defines one handle type, domain handles, such as `@alice.example` (used by the AT Protocol and proposed for ActivityPub), which are resolved to a DID through ecosystem-neutral `_handle` and `/.well-known/handle` records that remain compatible with the AT Protocol; the DID document names the authorized issuer.
+Defines the protocol, which is the same for every handle type except for the token type: the issuers, the HVT request, the HVT, key binding, and verification. It also defines one handle type, domain handles, such as `@alice.example` (used by the AT Protocol and proposed for ActivityPub), which are resolved to a DID through ecosystem-neutral `_handle` and `/.well-known/handle` records that remain compatible with the AT Protocol; the DID document names the authorized issuer. Their token type is `hvt+jwt`, which browser APIs request with the format `handle-verification-token`.
+
+Issuers are identified by their origin, and publish their metadata (`issuance_endpoint`, `jwks_uri`, `formats`, ...) in the origin's `/.well-known/web-identity` file, the same file that FedCM and the [Delegation API](https://github.com/w3c-fedid/delegation) use. The HVT request is the issuance request of the Delegation API: a JSON body `{"format": "handle-verification-token", "account_id": "alice.example"}` (for this format, the `account_id` is the handle), signed as in EVP, with `Sec-Fetch-Dest: webidentity`. It is the same request whether the user typed the handle or picked an account, and the issuer, which knows the account, fills in the HVT's `sub`.
 
 ## URL Handles
 
 * [Editor's Copy](https://samuelgoto.github.io/handle-verification/draft-goto-url-handle-verification.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-goto-url-handle-verification)
 
-A handle type of HVP for URL handles: users identified by an `https` URL, such as a Solid WebID, an ActivityPub actor, or an IndieAuth website. The URL is fetched as a [controlled identifier document](https://www.w3.org/TR/cid-1.0/), read as plain JSON, which names the authorized issuer with the same `HandleVerification` service that domain handles use (or, for HTML pages, a `handle-verification` link), without anything specific to an ecosystem. Issuance and verification are those of HVP.
+A handle type of HVP for URL handles: users identified by an `https` URL, such as a Solid WebID, an ActivityPub actor, or an IndieAuth website. The URL is fetched as a [controlled identifier document](https://www.w3.org/TR/cid-1.0/), read as plain JSON, which names the authorized issuer with the same `HandleVerification` service that domain handles use (or, for HTML pages, a `handle-verification` link), without anything specific to an ecosystem. Issuance and verification are those of HVP, with the token type `uvt+jwt` (format `url-verification-token`).
 
 ## Username Handles
 
 * [Editor's Copy](https://samuelgoto.github.io/handle-verification/draft-goto-username-handle-verification.html)
 * [Datatracker Page](https://datatracker.ietf.org/doc/draft-goto-username-handle-verification)
 
-A handle type of HVP, built on URL handles, for username handles, such as `@alice@social.example` (used by ActivityPub implementations), which are mapped through WebFinger to the URL of their account, which is then resolved as a URL handle. It also lets a domain handle name a username handle or a URL handle, with a `me=` record. Issuance and verification are those of HVP.
+A handle type of HVP, built on URL handles, for username handles, such as `@alice@social.example` (used by ActivityPub implementations), which are mapped through WebFinger to the URL of their account, which is then resolved as a URL handle. It also lets a domain handle name a username handle or a URL handle, with a `me=` record. Issuance and verification are those of HVP, with the token type `usvt+jwt` (format `username-verification-token`). Browser support for username handles, and for the `me=` record, is deferred for now.
 
 ## Related Work
 
 * [Email Verification Protocol](https://github.com/dickhardt/email-verification) — the drafts reuse EVP's token request, key binding, and token formats. Email addresses are verified with EVP.
-* [IdP Registration API (W3C FedID CG)](https://github.com/w3c-fedid/idp-registration) — a browser API that discovers a user's handles and their providers. It relates to HVP the way the [Email Verification API (WICG)](https://github.com/WICG/email-verification-protocol) relates to EVP.
+* [Delegation API (W3C FedID CG)](https://github.com/w3c-fedid/delegation) — a FedCM extension through which a browser gets a token from an issuer without revealing the website. It defines the `format` parameter, a userinfo format, and the issuance request that HVP uses.
+* [IdP Registration API (W3C FedID CG)](https://github.com/w3c-fedid/idp-registration) — a browser API that lets users register their identity providers (by origin), and lets websites request a verified handle from any of them that belongs to a federation they accept. It extends the Delegation API with the `handle-verification-token` format, and uses HVP's resolution to verify the token, and to find the issuer to register when the user types a handle. It relates to HVP the way the [Email Verification API (WICG)](https://github.com/WICG/email-verification-protocol) relates to EVP.
 * [Handles Task Force proposal (W3C SWICG)](https://lists.w3.org/Archives/Public/public-swicg/2026Aug/0015.html) — a proposal to add domain handles to ActivityPub, which the drafts aim to reconcile with.
 
 ## Discussion

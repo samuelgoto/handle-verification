@@ -66,6 +66,26 @@ organization = "Google"
   <seriesInfo name="Internet-Draft" value="draft-hardt-email-verification-latest"/>
 </reference>
 
+<reference anchor="DELEGATION" target="https://w3c-fedid.github.io/delegation/">
+  <front>
+    <title>Delegation-oriented FedCM</title>
+    <author>
+      <organization>W3C Federated Identity Community Group</organization>
+    </author>
+    <date year="2026"/>
+  </front>
+</reference>
+
+<reference anchor="FEDCM" target="https://w3c-fedid.github.io/FedCM/">
+  <front>
+    <title>Federated Credential Management API</title>
+    <author>
+      <organization>W3C Federated Identity Working Group</organization>
+    </author>
+    <date year="2026"/>
+  </front>
+</reference>
+
 <reference anchor="IDP-REGISTRATION" target="https://w3c-fedid.github.io/idp-registration/">
   <front>
     <title>IdP Registration API</title>
@@ -187,7 +207,7 @@ organization = "Google"
 
 .# Abstract
 
-This document defines *username handles*, a handle type of the Handle Verification Protocol ([@!HVP]) that builds on URL handles ([@!URL-HANDLES]), such as `@alice@social.example`, which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle ([@!URL-HANDLES]) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP.
+This document defines *username handles*, a handle type of the Handle Verification Protocol ([@!HVP]) that builds on URL handles ([@!URL-HANDLES]), such as `@alice@social.example`, which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle ([@!URL-HANDLES]) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Username Verification Token (USVT), the Handle Verification Token (HVT) of username handles, whose token type is `usvt+jwt`, from that issuer, and presents it to a verifier, as for any handle type of HVP.
 
 This document also defines how a domain handle, such as `@alice.example`, can name a username handle or a URL handle rather than a DID, so that the domain handles being proposed for ActivityPub can be verified through the account's username handle or the URL of its actor.
 
@@ -223,13 +243,17 @@ Username handle:
 Unique user identifier:
 : As in [@!HVP], an identifier of the user's account that resolution produces, and that the HVT carries in its `sub` claim. For a username handle, it is the unique user identifier of the URL handle that the `self` link of its WebFinger resource descriptor refers to ([@!URL-HANDLES]), which for an ActivityPub account is the URL of its actor. Unlike a handle, it identifies one account, but it changes when the account moves to another server.
 
+Username Verification Token (USVT):
+: The HVT of a username handle, whose `typ` is `usvt+jwt`. See (#issuance).
+
 # Protocol Flow {#protocol-flow}
 
 The protocol flow is the flow of [@!HVP], with the following particulars:
 
 - The handle is a username handle ((#username-handles)), or a domain handle that names a username handle or a URL handle ((#domain-handles)).
 - The browser and the verifier resolve the handle as described in (#resolve-user): with WebFinger, and then as a URL handle ([@!URL-HANDLES]).
-- The `sub` of the HVT request and of the HVT is the unique user identifier, an `https` URL, while the `handle` remains the username handle ((#issuance)).
+- The token is a Username Verification Token (USVT), whose `typ`, and `format` in the HVT request, is `usvt+jwt` ((#issuance)).
+- The `account_id` of the HVT request and the `handle` of the USVT are the username handle, and the `sub` of the USVT is the unique user identifier, an `https` URL, which the issuer fills in ((#issuance)).
 
 ```
 Step                       Verifier     Browser              Issuer
@@ -242,9 +266,9 @@ Handle Resolution              |   [WebFinger, then GET account  |
                                |    URL: identifier, issuer]     |
                                |            |                    |
 HVT Request                    |            |-- POST /issuance ->|
-                               |            |   (handle, sub)    |
+                               |            | (format,account_id)|
                                |            |                    |
-HVT Issuance                   |            |<------- HVT -------|
+HVT Issuance                   |            |<------- USVT ------|
                                |            |                    |
 KB Creation                    |        [create KB-JWT]          |
                                |            |                    |
@@ -369,7 +393,7 @@ Content-Type: application/json
 
 Their server also lists `at://alice.example` in the `alsoKnownAs` of the account's actor.
 
-A resolving party that implements [@!HVP] but not this document ignores the `me=` record and the `me` member, so the handle fails to resolve for it, unless it also has AT Protocol records.
+A resolving party that implements [@!HVP] but not this document ignores the `me=` record and the `me` member, so the handle fails to resolve for it, unless it also has AT Protocol records. Browser support for domain handles that name other handles is deferred for now: the IdP Registration API ([@?IDP-REGISTRATION]) expects the unique user identifier of a domain handle to be a DID.
 
 > Open Issue: ActivityPub implementations, such as Mastodon, use `alsoKnownAs` to list the other actors of an account, for example when it moves to another server, and might not expect it to contain `at` URIs. Whether `alsoKnownAs` is the right property for the back-link needs to be discussed with them.
 
@@ -377,18 +401,25 @@ A resolving party that implements [@!HVP] but not this document ignores the `me=
 
 # Issuance and Verification {#issuance}
 
-Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles) and the resolution of (#resolve-user). Its unique user identifier is an `https` URL, which is carried in the `sub` member of the HVT request and the `sub` claim of the HVT, while the `handle` remains the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.
+Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles), the resolution of (#resolve-user), and the token type `usvt+jwt`. Its unique user identifier is an `https` URL, which the issuer puts in the `sub` claim of the HVT, while the `account_id` of the HVT request and the `handle` claim of the HVT are the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.
 
-This document also extends the domain handle type of [@!HVP]: a domain handle that names another handle ((#domain-handles)) has the unique user identifier of that handle, an `https` URL, rather than a DID, and its `handle` remains the domain handle.
+The HVT of a username handle is a *Username Verification Token* (USVT): an HVT whose `typ` is `usvt+jwt`. `usvt+jwt` is also the `format` of the HVT request for a username handle, and the name of the format in browser APIs, and an issuer that issues USVTs lists it in the `formats` of its issuer metadata ([@!HVP]).
+
+Browser support for username handles, in the Delegation API ([@?DELEGATION]) and the IdP Registration API ([@?IDP-REGISTRATION]), is deferred for now. A browser API that supports them would send the username handle, as it is displayed, with its leading `@`, as the `account_id` of the HVT request, and the issuer parses it as described in (#parsing).
+
+> Open Issue: The accounts of FedCM ([@?FEDCM]) have a `username` member, which is a name that the browser displays for the account, rather than a username handle. A browser API that supports username handles would carry them in the `handle` member of the account, as for domain handles, and the term "username handle" could be confused with FedCM's `username`.
+
+This document also extends the domain handle type of [@!HVP]: a domain handle that names another handle ((#domain-handles)) has the unique user identifier of that handle, an `https` URL, rather than a DID, and its `handle` remains the domain handle. Its token type remains `hvt+jwt`, the token type of domain handles.
 
 Example:
 
 ```http
 POST /hvp/issuance HTTP/1.1
 Host: social.example
+Origin: null
 Cookie: session=...
 Content-Type: application/json
-Sec-Fetch-Dest: handle-verification
+Sec-Fetch-Dest: webidentity
 Content-Digest: \
     sha-256=:...:
 Signature-Input: sig=("@method" "@authority" "@path" \
@@ -397,11 +428,10 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"handle":"alice@social.example",
- "sub":"https://social.example/users/alice"}
+{"format":"usvt+jwt","account_id":"@alice@social.example"}
 ```
 
-and the payload of the resulting HVT:
+and the payload of the resulting USVT, whose `typ` is `usvt+jwt`:
 
 ```json
 {
@@ -420,7 +450,7 @@ and the payload of the resulting HVT:
 }
 ```
 
-As for every handle type, a verifier recognizes a username handle by the form of its `handle` claim ([@!HVP]).
+As for every handle type, a verifier recognizes a username handle by the form of its `handle` claim ([@!HVP]), and a USVT by its `typ`.
 
 # Privacy Considerations
 
@@ -455,7 +485,11 @@ As in [@!HVP], verifiers SHOULD identify accounts by the unique user identifier 
 
 # IANA Considerations
 
-This document has no IANA actions.
+## Media Types
+
+This document registers the `application/usvt+jwt` media type in the "Media Types" registry ([@!RFC6838]), for the `typ` header of the USVT ((#issuance)).
+
+> Open Issue: Complete the media type registration template.
 
 # Design Rationale
 
@@ -501,6 +535,11 @@ There are no implementations of this document yet.
 
 - draft-goto-username-handle-verification-00
   - Initial draft, covering username handles, previously part of [@!HVP].
+
+- draft-goto-username-handle-verification-01
+  - Defined the Username Verification Token (USVT), the HVT of username handles, with the token type and format `usvt+jwt`, and registered the `application/usvt+jwt` media type.
+  - Aligned with [@!HVP]: the HVT request has the body `{"format": "usvt+jwt", "account_id": ...}`, whose `account_id` is the username handle, and the `Sec-Fetch-Dest` `webidentity`, and the issuer fills in `sub`.
+  - Noted that browser support for username handles, and for domain handles that name other handles, is deferred, and added an open issue on the collision with FedCM's `username` member.
 
 {backmatter}
 

@@ -185,7 +185,7 @@ organization = "Inrupt"
 
 .# Abstract
 
-This document defines *URL handles*, a handle type of the Handle Verification Protocol ([@!HVP]), for users who are identified by an `https` URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document ([@!CID-1.0]), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the `HandleVerification` service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a `handle-verification` link. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem.
+This document defines *URL handles*, a handle type of the Handle Verification Protocol ([@!HVP]), for users who are identified by an `https` URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document ([@!CID-1.0]), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the `HandleVerification` service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a `handle-verification` link. The browser then obtains a URL Verification Token (UVT), the Handle Verification Token (HVT) of URL handles, whose token type is `uvt+jwt`, from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem.
 
 .# Discussion Venues
 
@@ -205,7 +205,7 @@ Several ecosystems identify users with an `https` URL instead:
 - ActivityPub ([@?ACTIVITYPUB]) identifies actors with the URL of their actor object, such as `https://bumblefudge.com/`, which serves Bumblefudge's actor. Handles of the form `@alice@social.example` are a convention of some implementations, and are covered by [@?USERNAME-HANDLES]; the actor URL is the identifier that ActivityPub itself defines.
 - IndieAuth ([@?INDIEAUTH]) identifies users with the URL of their personal website, such as Aaron Parecki's `https://aaronparecki.com/`.
 
-In each, fetching the URL returns a document about the user. Controlled Identifiers ([@!CID-1.0]) defines a JSON format for such documents, which generalizes DID documents to any URL, and which the Linked Web Storage protocol, the successor of Solid, uses to identify its users ([@?LWS-AUTHN-OPENID]). This document calls such a URL a *URL handle*, and defines URL handles as a handle type of HVP, whose resolution fetches the URL as a controlled identifier document, checks that its `id` is the URL, and reads the issuer that the user has authorized from its `HandleVerification` service ([@!HVP]), the same service that the DID documents of domain handles use. A website that serves HTML, such as an IndieAuth website, can name its issuer with a `handle-verification` link instead. Everything after resolution, that is, the issuer metadata, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is that of HVP.
+In each, fetching the URL returns a document about the user. Controlled Identifiers ([@!CID-1.0]) defines a JSON format for such documents, which generalizes DID documents to any URL, and which the Linked Web Storage protocol, the successor of Solid, uses to identify its users ([@?LWS-AUTHN-OPENID]). This document calls such a URL a *URL handle*, and defines URL handles as a handle type of HVP, whose resolution fetches the URL as a controlled identifier document, checks that its `id` is the URL, and reads the issuer that the user has authorized from its `HandleVerification` service ([@!HVP]), the same service that the DID documents of domain handles use. A website that serves HTML, such as an IndieAuth website, can name its issuer with a `handle-verification` link instead. Everything after resolution, that is, the issuer metadata, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is that of HVP, with the token type `uvt+jwt`.
 
 The resolution does not depend on the ecosystem: it requests a controlled identifier document, or generic JSON-LD, and reads it as plain JSON, with the same algorithm, whether it is served by a Linked Web Storage server, an ActivityPub server, or any other server, and reads the same link from any HTML page.
 
@@ -227,13 +227,17 @@ Identity document:
 Unique user identifier:
 : As in [@!HVP], an identifier of the user's account that resolution produces, and that the HVT carries in its `sub` claim. For a URL handle, it is the canonical URL of the account, as named by its identity document. Resolution replaces the URL handle with it ((#why-canonical)).
 
+URL Verification Token (UVT):
+: The HVT of a URL handle, whose `typ` is `uvt+jwt`. See (#issuance).
+
 # Protocol Flow {#protocol-flow}
 
 The protocol flow is the flow of [@!HVP], with the following particulars:
 
 - The handle is a URL handle ((#url-handles)).
 - The browser and the verifier resolve the handle as described in (#resolution), by fetching it, rather than through a DID.
-- The `handle` and `sub` of the HVT request and of the HVT are both the unique user identifier ((#issuance)).
+- The token is a URL Verification Token (UVT), whose `typ`, and `format` in the HVT request, is `uvt+jwt` ((#issuance)).
+- The `account_id` of the HVT request, and the `handle` and `sub` of the UVT, are all the unique user identifier ((#issuance)).
 
 ```
 Step                       Verifier     Browser              Issuer
@@ -246,9 +250,9 @@ Handle Resolution              |   [GET URL: unique user         |
                                |    identifier, issuer]          |
                                |            |                    |
 HVT Request                    |            |-- POST /issuance ->|
-                               |            |   (handle, sub)    |
+                               |            | (format,account_id)|
                                |            |                    |
-HVT Issuance                   |            |<------- HVT -------|
+HVT Issuance                   |            |<------- UVT -------|
                                |            |                    |
 KB Creation                    |        [create KB-JWT]          |
                                |            |                    |
@@ -362,11 +366,19 @@ This is how IndieAuth websites already name their authorization endpoints ([@?IN
 
 # Issuance and Verification {#issuance}
 
-Issuance and verification are those of [@!HVP], for which a URL handle is a handle of the URL handle type, with the syntax and normalization of (#url-handles) and the resolution of (#resolution). Its unique user identifier is an `https` URL.
+Issuance and verification are those of [@!HVP], for which a URL handle is a handle of the URL handle type, with the syntax and normalization of (#url-handles), the resolution of (#resolution), and the token type `uvt+jwt`. Its unique user identifier is an `https` URL.
 
-Because resolution replaces a URL handle with its unique user identifier, the `handle` and `sub` members of the HVT request, and the `handle` and `sub` claims of the HVT, are all the unique user identifier. An issuer MUST return an `invalid_request` error for an HVT request for a URL handle whose `handle` and `sub` differ, and a browser or verifier MUST reject an HVT for a URL handle whose `handle` and `sub` claims differ.
+The HVT of a URL handle is a *URL Verification Token* (UVT): an HVT whose `typ` is `uvt+jwt`. `uvt+jwt` is also the `format` of the HVT request for a URL handle, and the name of the format in browser APIs, and an issuer that issues UVTs lists it in the `formats` of its issuer metadata, which it serves in its `/.well-known/web-identity` file, as [@!HVP] describes for every handle type. In a browser API that supports URL handles, such as an extension of the IdP Registration API ([@?IDP-REGISTRATION]), the accounts that an issuer returns carry their URL handle in their `handle` member, as is, without a leading `@`.
 
-For example, the payload of an HVT for an ActivityPub actor is:
+Because resolution replaces a URL handle with its unique user identifier, the `account_id` of the HVT request, and the `handle` and `sub` claims of the UVT, are all the unique user identifier. An issuer MUST return an `invalid_request` error for an HVT request for a URL handle whose `account_id`, once normalized ((#normalization)), is not the unique user identifier of the user's account, and a browser or verifier MUST reject a UVT whose `handle` and `sub` claims differ. An issuer therefore gives the accounts that it returns to a browser API their unique user identifier as their `handle`, so that the browser can send the HVT request for an account before resolving its handle.
+
+For example, the body of the HVT request for an ActivityPub actor is:
+
+```json
+{"format":"uvt+jwt","account_id":"https://social.example/users/alice"}
+```
+
+and the payload of the resulting UVT, whose `typ` is `uvt+jwt`, is:
 
 ```json
 {
@@ -385,7 +397,7 @@ For example, the payload of an HVT for an ActivityPub actor is:
 }
 ```
 
-As for every handle type, a verifier recognizes a URL handle by the form of its `handle` claim ([@!HVP]).
+As for every handle type, a verifier recognizes a URL handle by the form of its `handle` claim ([@!HVP]), and a UVT by its `typ`, which differs from the token types of the other handle types, so that a token for a URL handle cannot be presented as one for a handle of another type.
 
 # Privacy Considerations
 
@@ -435,6 +447,12 @@ This document registers the following link relation type in the "Link Relation T
 - Description: Refers to the issuer that the context authorizes to issue Handle Verification Tokens for its handle.
 - Reference: (#handle-verification-link) of this document
 
+## Media Types
+
+This document registers the `application/uvt+jwt` media type in the "Media Types" registry ([@!RFC6838]), for the `typ` header of the UVT ((#issuance)).
+
+> Open Issue: Complete the media type registration template.
+
 # Design Rationale
 
 ## Why the HandleVerification Service? {#why-new-term}
@@ -471,6 +489,10 @@ There are no implementations of this document yet.
 
 - draft-goto-url-handle-verification-00
   - Initial draft.
+
+- draft-goto-url-handle-verification-01
+  - Defined the URL Verification Token (UVT), the HVT of URL handles, with the token type and format `uvt+jwt`, and registered the `application/uvt+jwt` media type.
+  - Aligned with [@!HVP]: the HVT request has the body `{"format": "uvt+jwt", "account_id": ...}`, whose `account_id` is the unique user identifier, the issuer metadata is in the `/.well-known/web-identity` file, and accounts carry their URL handle in their `handle` member.
 
 {backmatter}
 

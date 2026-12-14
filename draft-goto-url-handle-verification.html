@@ -9,9 +9,9 @@
 <meta content="@bumblefudge.com" name="author">
 <meta content="Aaron Coburn" name="author">
 <meta content="
-       This document defines  URL handles , a handle type of the Handle Verification Protocol ( ), for users who are identified by an  https  URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document ( ), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the  HandleVerification  service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a  handle-verification  link. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem. 
+       This document defines  URL handles , a handle type of the Handle Verification Protocol ( ), for users who are identified by an  https  URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document ( ), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the  HandleVerification  service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a  handle-verification  link. The browser then obtains a URL Verification Token (UVT), the Handle Verification Token (HVT) of URL handles, whose token type is  uvt+jwt , from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem. 
     " name="description">
-<meta content="xml2rfc 3.31.0" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="handle" name="keyword">
 <meta content="verification" name="keyword">
 <meta content="identity" name="keyword">
@@ -21,22 +21,25 @@
 <meta content="actor" name="keyword">
 <meta content="draft-goto-url-handle-verification-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.31.0
-    Python 3.9.6
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.4
+    ConfigArgParse 1.9.0
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.0.2
-    platformdirs 4.4.0
-    pycountry 24.6.1
-    pypdf 6.21.1
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.13.6
+    pycountry 26.2.16
     PyYAML 6.0.3
-    requests 2.32.5
-    wcwidth 0.9.2
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
 -->
 <link href="draft-goto-url-handle-verification.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
+
+
 <style type="text/css">@font-face {
   font-family: 'Lora';
   font-style: italic;
@@ -1042,18 +1045,25 @@ svg {
   }
 }
 </style>
-
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
 </head>
 <body class="xml2rfc">
 <table class="ears">
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">URL Handles</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Goto, et al.</td>
-<td class="center">Expires 29 April 2027</td>
+<td class="center">Expires 17 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1066,12 +1076,12 @@ svg {
 <dd class="internet-draft">draft-goto-url-handle-verification-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-26" class="published">26 October 2026</time>
+<time datetime="2026-12-14" class="published">14 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-29">29 April 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1092,7 +1102,7 @@ svg {
 <h1 id="title">URL Handles</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This document defines <em>URL handles</em>, a handle type of the Handle Verification Protocol (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), for users who are identified by an <code>https</code> URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document (<span>[<a href="#CID-1.0" class="cite xref">CID-1.0</a>]</span>), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the <code>HandleVerification</code> service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a <code>handle-verification</code> link. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-1">This document defines <em>URL handles</em>, a handle type of the Handle Verification Protocol (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), for users who are identified by an <code>https</code> URL, such as a Solid WebID, an ActivityPub actor, or the URL of an IndieAuth personal website. A URL handle is resolved by fetching it as a controlled identifier document (<span>[<a href="#CID-1.0" class="cite xref">CID-1.0</a>]</span>), which gives the canonical identifier of the account and names the issuer that the user has authorized to vouch for it with the <code>HandleVerification</code> service of HVP, the same service that domain handles use, or by fetching it as an HTML page that names the issuer with a <code>handle-verification</code> link. The browser then obtains a URL Verification Token (UVT), the Handle Verification Token (HVT) of URL handles, whose token type is <code>uvt+jwt</code>, from that issuer, and presents it to a verifier, as for any handle type of HVP. The resolution is not specific to any ecosystem.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 </section>
 <section class="note" id="section-note.1">
       <h2 id="name-discussion-venues">
@@ -1120,7 +1130,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 29 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1209,6 +1219,9 @@ svg {
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.1">
                 <p id="section-toc.1-1.9.2.1.1"><a href="#section-9.1" class="auto internal xref">9.1</a>.  <a href="#name-link-relation-types" class="internal xref">Link Relation Types</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.9.2.2">
+                <p id="section-toc.1-1.9.2.2.1"><a href="#section-9.2" class="auto internal xref">9.2</a>.  <a href="#name-media-types" class="internal xref">Media Types</a></p>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
@@ -1287,7 +1300,7 @@ svg {
         <li class="compact" id="section-1-3.3">IndieAuth (<span>[<a href="#INDIEAUTH" class="cite xref">INDIEAUTH</a>]</span>) identifies users with the URL of their personal website, such as Aaron Parecki's <code>https://aaronparecki.com/</code>.<a href="#section-1-3.3" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-1-4">In each, fetching the URL returns a document about the user. Controlled Identifiers (<span>[<a href="#CID-1.0" class="cite xref">CID-1.0</a>]</span>) defines a JSON format for such documents, which generalizes DID documents to any URL, and which the Linked Web Storage protocol, the successor of Solid, uses to identify its users (<span>[<a href="#LWS-AUTHN-OPENID" class="cite xref">LWS-AUTHN-OPENID</a>]</span>). This document calls such a URL a <em>URL handle</em>, and defines URL handles as a handle type of HVP, whose resolution fetches the URL as a controlled identifier document, checks that its <code>id</code> is the URL, and reads the issuer that the user has authorized from its <code>HandleVerification</code> service (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), the same service that the DID documents of domain handles use. A website that serves HTML, such as an IndieAuth website, can name its issuer with a <code>handle-verification</code> link instead. Everything after resolution, that is, the issuer metadata, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is that of HVP.<a href="#section-1-4" class="pilcrow">¶</a></p>
+<p id="section-1-4">In each, fetching the URL returns a document about the user. Controlled Identifiers (<span>[<a href="#CID-1.0" class="cite xref">CID-1.0</a>]</span>) defines a JSON format for such documents, which generalizes DID documents to any URL, and which the Linked Web Storage protocol, the successor of Solid, uses to identify its users (<span>[<a href="#LWS-AUTHN-OPENID" class="cite xref">LWS-AUTHN-OPENID</a>]</span>). This document calls such a URL a <em>URL handle</em>, and defines URL handles as a handle type of HVP, whose resolution fetches the URL as a controlled identifier document, checks that its <code>id</code> is the URL, and reads the issuer that the user has authorized from its <code>HandleVerification</code> service (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), the same service that the DID documents of domain handles use. A website that serves HTML, such as an IndieAuth website, can name its issuer with a <code>handle-verification</code> link instead. Everything after resolution, that is, the issuer metadata, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is that of HVP, with the token type <code>uvt+jwt</code>.<a href="#section-1-4" class="pilcrow">¶</a></p>
 <p id="section-1-5">The resolution does not depend on the ecosystem: it requests a controlled identifier document, or generic JSON-LD, and reads it as plain JSON, with the same algorithm, whether it is served by a Linked Web Storage server, an ActivityPub server, or any other server, and reads the same link from any HTML page.<a href="#section-1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1314,6 +1327,10 @@ svg {
 <dt id="section-2-3.7">Unique user identifier:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.8">As in <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, an identifier of the user's account that resolution produces, and that the HVT carries in its <code>sub</code> claim. For a URL handle, it is the canonical URL of the account, as named by its identity document. Resolution replaces the URL handle with it (<a href="#why-canonical" class="auto internal xref">Section 10.3</a>).<a href="#section-2-3.8" class="pilcrow">¶</a>
 </dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.9">URL Verification Token (UVT):</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.10">The HVT of a URL handle, whose <code>typ</code> is <code>uvt+jwt</code>. See <a href="#issuance" class="auto internal xref">Section 6</a>.<a href="#section-2-3.10" class="pilcrow">¶</a>
+</dd>
       <dd class="break"></dd>
 </dl>
 </section>
@@ -1329,7 +1346,9 @@ svg {
 </li>
         <li class="compact" id="section-3-2.2">The browser and the verifier resolve the handle as described in <a href="#resolution" class="auto internal xref">Section 5</a>, by fetching it, rather than through a DID.<a href="#section-3-2.2" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="section-3-2.3">The <code>handle</code> and <code>sub</code> of the HVT request and of the HVT are both the unique user identifier (<a href="#issuance" class="auto internal xref">Section 6</a>).<a href="#section-3-2.3" class="pilcrow">¶</a>
+        <li class="compact" id="section-3-2.3">The token is a URL Verification Token (UVT), whose <code>typ</code>, and <code>format</code> in the HVT request, is <code>uvt+jwt</code> (<a href="#issuance" class="auto internal xref">Section 6</a>).<a href="#section-3-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="section-3-2.4">The <code>account_id</code> of the HVT request, and the <code>handle</code> and <code>sub</code> of the UVT, are all the unique user identifier (<a href="#issuance" class="auto internal xref">Section 6</a>).<a href="#section-3-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
 <div class="alignLeft art-text artwork" id="section-3-3">
@@ -1343,9 +1362,9 @@ Handle Resolution              |   [GET URL: unique user         |
                                |    identifier, issuer]          |
                                |            |                    |
 HVT Request                    |            |-- POST /issuance -&gt;|
-                               |            |   (handle, sub)    |
+                               |            | (format,account_id)|
                                |            |                    |
-HVT Issuance                   |            |&lt;------- HVT -------|
+HVT Issuance                   |            |&lt;------- UVT -------|
                                |            |                    |
 KB Creation                    |        [create KB-JWT]          |
                                |            |                    |
@@ -1535,10 +1554,16 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
       <h2 id="name-issuance-and-verification">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-issuance-and-verification" class="section-name selfRef">Issuance and Verification</a>
       </h2>
-<p id="section-6-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a URL handle is a handle of the URL handle type, with the syntax and normalization of <a href="#url-handles" class="auto internal xref">Section 4</a> and the resolution of <a href="#resolution" class="auto internal xref">Section 5</a>. Its unique user identifier is an <code>https</code> URL.<a href="#section-6-1" class="pilcrow">¶</a></p>
-<p id="section-6-2">Because resolution replaces a URL handle with its unique user identifier, the <code>handle</code> and <code>sub</code> members of the HVT request, and the <code>handle</code> and <code>sub</code> claims of the HVT, are all the unique user identifier. An issuer MUST return an <code>invalid_request</code> error for an HVT request for a URL handle whose <code>handle</code> and <code>sub</code> differ, and a browser or verifier MUST reject an HVT for a URL handle whose <code>handle</code> and <code>sub</code> claims differ.<a href="#section-6-2" class="pilcrow">¶</a></p>
-<p id="section-6-3">For example, the payload of an HVT for an ActivityPub actor is:<a href="#section-6-3" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-6-4">
+<p id="section-6-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a URL handle is a handle of the URL handle type, with the syntax and normalization of <a href="#url-handles" class="auto internal xref">Section 4</a>, the resolution of <a href="#resolution" class="auto internal xref">Section 5</a>, and the token type <code>uvt+jwt</code>. Its unique user identifier is an <code>https</code> URL.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-2">The HVT of a URL handle is a <em>URL Verification Token</em> (UVT): an HVT whose <code>typ</code> is <code>uvt+jwt</code>. <code>uvt+jwt</code> is also the <code>format</code> of the HVT request for a URL handle, and the name of the format in browser APIs, and an issuer that issues UVTs lists it in the <code>formats</code> of its issuer metadata, which it serves in its <code>/.well-known/web-identity</code> file, as <span>[<a href="#HVP" class="cite xref">HVP</a>]</span> describes for every handle type. In a browser API that supports URL handles, such as an extension of the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), the accounts that an issuer returns carry their URL handle in their <code>handle</code> member, as is, without a leading <code>@</code>.<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-3">Because resolution replaces a URL handle with its unique user identifier, the <code>account_id</code> of the HVT request, and the <code>handle</code> and <code>sub</code> claims of the UVT, are all the unique user identifier. An issuer MUST return an <code>invalid_request</code> error for an HVT request for a URL handle whose <code>account_id</code>, once normalized (<a href="#normalization" class="auto internal xref">Section 4.2</a>), is not the unique user identifier of the user's account, and a browser or verifier MUST reject a UVT whose <code>handle</code> and <code>sub</code> claims differ. An issuer therefore gives the accounts that it returns to a browser API their unique user identifier as their <code>handle</code>, so that the browser can send the HVT request for an account before resolving its handle.<a href="#section-6-3" class="pilcrow">¶</a></p>
+<p id="section-6-4">For example, the body of the HVT request for an ActivityPub actor is:<a href="#section-6-4" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6-5">
+<pre>{"format":"uvt+jwt","account_id":"https://social.example/users/alice"}
+</pre><a href="#section-6-5" class="pilcrow">¶</a>
+</div>
+<p id="section-6-6">and the payload of the resulting UVT, whose <code>typ</code> is <code>uvt+jwt</code>, is:<a href="#section-6-6" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-6-7">
 <pre>{
   "iss": "https://social.example",
   "iat": 1792620000,
@@ -1553,9 +1578,9 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
   "handle": "https://social.example/users/alice",
   "sub": "https://social.example/users/alice"
 }
-</pre><a href="#section-6-4" class="pilcrow">¶</a>
+</pre><a href="#section-6-7" class="pilcrow">¶</a>
 </div>
-<p id="section-6-5">As for every handle type, a verifier recognizes a URL handle by the form of its <code>handle</code> claim (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>).<a href="#section-6-5" class="pilcrow">¶</a></p>
+<p id="section-6-8">As for every handle type, a verifier recognizes a URL handle by the form of its <code>handle</code> claim (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), and a UVT by its <code>typ</code>, which differs from the token types of the other handle types, so that a token for a URL handle cannot be presented as one for a handle of another type.<a href="#section-6-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="privacy-considerations">
@@ -1637,6 +1662,17 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
         </ul>
 </section>
 </div>
+<div id="media-types">
+<section id="section-9.2">
+        <h3 id="name-media-types">
+<a href="#section-9.2" class="section-number selfRef">9.2. </a><a href="#name-media-types" class="section-name selfRef">Media Types</a>
+        </h3>
+<p id="section-9.2-1">This document registers the <code>application/uvt+jwt</code> media type in the "Media Types" registry (<span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>), for the <code>typ</code> header of the UVT (<a href="#issuance" class="auto internal xref">Section 6</a>).<a href="#section-9.2-1" class="pilcrow">¶</a></p>
+<blockquote id="section-9.2-2">
+          <p id="section-9.2-2.1">Open Issue: Complete the media type registration template.<a href="#section-9.2-2.1" class="pilcrow">¶</a></p>
+</blockquote>
+</section>
+</div>
 </section>
 </div>
 <div id="design-rationale">
@@ -1698,11 +1734,20 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
 <a href="#section-12" class="section-number selfRef">12. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
 <p id="section-12-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-12-1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-12-2.1">
+<ul class="normal">
+<li class="normal" id="section-12-2.1">
           <p id="section-12-2.1.1">draft-goto-url-handle-verification-00<a href="#section-12-2.1.1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-12-2.1.2.1">Initial draft.<a href="#section-12-2.1.2.1" class="pilcrow">¶</a>
+<ul class="compact normal">
+<li class="compact normal" id="section-12-2.1.2.1">Initial draft.<a href="#section-12-2.1.2.1" class="pilcrow">¶</a>
+</li>
+          </ul>
+</li>
+        <li class="normal" id="section-12-2.2">
+          <p id="section-12-2.2.1">draft-goto-url-handle-verification-01<a href="#section-12-2.2.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-12-2.2.2.1">Defined the URL Verification Token (UVT), the HVT of URL handles, with the token type and format <code>uvt+jwt</code>, and registered the <code>application/uvt+jwt</code> media type.<a href="#section-12-2.2.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-12-2.2.2.2">Aligned with <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: the HVT request has the body <code>{"format": "uvt+jwt", "account_id": ...}</code>, whose <code>account_id</code> is the unique user identifier, the issuer metadata is in the <code>/.well-known/web-identity</code> file, and accounts carry their URL handle in their <code>handle</code> member.<a href="#section-12-2.2.2.2" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -1729,6 +1774,10 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
 <dt id="RFC2119">[RFC2119]</dt>
         <dd>
 <span class="refAuthor">Bradner, S.</span>, <span class="refTitle">"Key words for use in RFCs to Indicate Requirement Levels"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 2119</span>, <span class="seriesInfo">DOI 10.17487/RFC2119</span>, <time datetime="1997-03" class="refDate">March 1997</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc2119">https://www.rfc-editor.org/info/rfc2119</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6838">[RFC6838]</dt>
+        <dd>
+<span class="refAuthor">Freed, N.</span>, <span class="refAuthor">Klensin, J.</span>, and <span class="refAuthor">T. Hansen</span>, <span class="refTitle">"Media Type Specifications and Registration Procedures"</span>, <span class="seriesInfo">BCP 13</span>, <span class="seriesInfo">RFC 6838</span>, <span class="seriesInfo">DOI 10.17487/RFC6838</span>, <time datetime="2013-01" class="refDate">January 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6838">https://www.rfc-editor.org/info/rfc6838</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC6839">[RFC6839]</dt>
         <dd>
@@ -1764,6 +1813,10 @@ Link: &lt;https://issuer.example&gt;; rel="handle-verification"
 <dt id="ACTIVITYPUB">[ACTIVITYPUB]</dt>
         <dd>
 <span class="refAuthor">W3C</span>, <span class="refTitle">"ActivityPub"</span>, <span class="refContent">W3C Recommendation</span>, <time datetime="2018-01" class="refDate">January 2018</time>, <span>&lt;<a href="https://www.w3.org/TR/activitypub/">https://www.w3.org/TR/activitypub/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IDP-REGISTRATION">[IDP-REGISTRATION]</dt>
+        <dd>
+<span class="refAuthor">W3C Federated Identity Community Group</span>, <span class="refTitle">"IdP Registration API"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://w3c-fedid.github.io/idp-registration/">https://w3c-fedid.github.io/idp-registration/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="INDIEAUTH">[INDIEAUTH]</dt>
         <dd>
@@ -1928,13 +1981,6 @@ Issuer:        https://aaronparecki.com
 </address>
 </section>
 </div>
-<script>const toc = document.getElementById("toc");
-toc.querySelector("h2").addEventListener("click", e => {
-  toc.classList.toggle("active");
-});
-toc.querySelector("nav").addEventListener("click", e => {
-  toc.classList.remove("active");
-});
-</script>
+
 </body>
 </html>

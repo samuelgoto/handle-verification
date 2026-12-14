@@ -7,10 +7,10 @@
 <title>Username Handles</title>
 <meta content="Sam Goto" name="author">
 <meta content="
-       This document defines  username handles , a handle type of the Handle Verification Protocol ( ) that builds on URL handles ( ), such as  @alice@social.example , which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle ( ) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP. 
+       This document defines  username handles , a handle type of the Handle Verification Protocol ( ) that builds on URL handles ( ), such as  @alice@social.example , which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle ( ) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Username Verification Token (USVT), the Handle Verification Token (HVT) of username handles, whose token type is  usvt+jwt , from that issuer, and presents it to a verifier, as for any handle type of HVP. 
        This document also defines how a domain handle, such as  @alice.example , can name a username handle or a URL handle rather than a DID, so that the domain handles being proposed for ActivityPub can be verified through the account's username handle or the URL of its actor. 
     " name="description">
-<meta content="xml2rfc 3.31.0" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="handle" name="keyword">
 <meta content="verification" name="keyword">
 <meta content="identity" name="keyword">
@@ -19,22 +19,25 @@
 <meta content="webfinger" name="keyword">
 <meta content="draft-goto-username-handle-verification-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.31.0
-    Python 3.9.6
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.4
+    ConfigArgParse 1.9.0
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.0.2
-    platformdirs 4.4.0
-    pycountry 24.6.1
-    pypdf 6.21.1
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.13.6
+    pycountry 26.2.16
     PyYAML 6.0.3
-    requests 2.32.5
-    wcwidth 0.9.2
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
 -->
 <link href="draft-goto-username-handle-verification.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
+
+
 <style type="text/css">@font-face {
   font-family: 'Lora';
   font-style: italic;
@@ -1040,18 +1043,25 @@ svg {
   }
 }
 </style>
-
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
 </head>
 <body class="xml2rfc">
 <table class="ears">
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">Username Handles</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Goto</td>
-<td class="center">Expires 29 April 2027</td>
+<td class="center">Expires 17 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1064,12 +1074,12 @@ svg {
 <dd class="internet-draft">draft-goto-username-handle-verification-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-26" class="published">26 October 2026</time>
+<time datetime="2026-12-14" class="published">14 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-29">29 April 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1082,7 +1092,7 @@ svg {
 <h1 id="title">Username Handles</h1>
 <section id="section-abstract">
       <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
-<p id="section-abstract-1">This document defines <em>username handles</em>, a handle type of the Handle Verification Protocol (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>) that builds on URL handles (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>), such as <code>@alice@social.example</code>, which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Handle Verification Token (HVT) from that issuer, and presents it to a verifier, as for any handle type of HVP.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-1">This document defines <em>username handles</em>, a handle type of the Handle Verification Protocol (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>) that builds on URL handles (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>), such as <code>@alice@social.example</code>, which ActivityPub implementations use to identify users. A username handle is mapped with WebFinger, in a way that is backwards compatible with how ActivityPub implementations resolve handles today, to the URL of the user's account, which is then resolved as a URL handle (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>) to a unique user identifier and to the issuer that the user has authorized to vouch for it. The browser then obtains a Username Verification Token (USVT), the Handle Verification Token (HVT) of username handles, whose token type is <code>usvt+jwt</code>, from that issuer, and presents it to a verifier, as for any handle type of HVP.<a href="#section-abstract-1" class="pilcrow">¶</a></p>
 <p id="section-abstract-2">This document also defines how a domain handle, such as <code>@alice.example</code>, can name a username handle or a URL handle rather than a DID, so that the domain handles being proposed for ActivityPub can be verified through the account's username handle or the URL of its actor.<a href="#section-abstract-2" class="pilcrow">¶</a></p>
 </section>
 <section class="note" id="section-note.1">
@@ -1111,7 +1121,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 29 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1191,6 +1201,11 @@ svg {
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10">
             <p id="section-toc.1-1.10.1"><a href="#section-10" class="auto internal xref">10</a>. <a href="#name-iana-considerations" class="internal xref">IANA Considerations</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.10.2.1">
+                <p id="section-toc.1-1.10.2.1.1"><a href="#section-10.1" class="auto internal xref">10.1</a>.  <a href="#name-media-types" class="internal xref">Media Types</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11">
             <p id="section-toc.1-1.11.1"><a href="#section-11" class="auto internal xref">11</a>. <a href="#name-design-rationale" class="internal xref">Design Rationale</a></p>
@@ -1289,6 +1304,10 @@ svg {
 <dt id="section-2-3.3">Unique user identifier:</dt>
         <dd style="margin-left: 1.5em" id="section-2-3.4">As in <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, an identifier of the user's account that resolution produces, and that the HVT carries in its <code>sub</code> claim. For a username handle, it is the unique user identifier of the URL handle that the <code>self</code> link of its WebFinger resource descriptor refers to (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>), which for an ActivityPub account is the URL of its actor. Unlike a handle, it identifies one account, but it changes when the account moves to another server.<a href="#section-2-3.4" class="pilcrow">¶</a>
 </dd>
+        <dd class="break"></dd>
+<dt id="section-2-3.5">Username Verification Token (USVT):</dt>
+        <dd style="margin-left: 1.5em" id="section-2-3.6">The HVT of a username handle, whose <code>typ</code> is <code>usvt+jwt</code>. See <a href="#issuance" class="auto internal xref">Section 7</a>.<a href="#section-2-3.6" class="pilcrow">¶</a>
+</dd>
       <dd class="break"></dd>
 </dl>
 </section>
@@ -1304,7 +1323,9 @@ svg {
 </li>
         <li class="compact" id="section-3-2.2">The browser and the verifier resolve the handle as described in <a href="#resolve-user" class="auto internal xref">Section 5</a>: with WebFinger, and then as a URL handle (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>).<a href="#section-3-2.2" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="section-3-2.3">The <code>sub</code> of the HVT request and of the HVT is the unique user identifier, an <code>https</code> URL, while the <code>handle</code> remains the username handle (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-3-2.3" class="pilcrow">¶</a>
+        <li class="compact" id="section-3-2.3">The token is a Username Verification Token (USVT), whose <code>typ</code>, and <code>format</code> in the HVT request, is <code>usvt+jwt</code> (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-3-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="section-3-2.4">The <code>account_id</code> of the HVT request and the <code>handle</code> of the USVT are the username handle, and the <code>sub</code> of the USVT is the unique user identifier, an <code>https</code> URL, which the issuer fills in (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-3-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
 <div class="alignLeft art-text artwork" id="section-3-3">
@@ -1318,9 +1339,9 @@ Handle Resolution              |   [WebFinger, then GET account  |
                                |    URL: identifier, issuer]     |
                                |            |                    |
 HVT Request                    |            |-- POST /issuance -&gt;|
-                               |            |   (handle, sub)    |
+                               |            | (format,account_id)|
                                |            |                    |
-HVT Issuance                   |            |&lt;------- HVT -------|
+HVT Issuance                   |            |&lt;------- USVT ------|
                                |            |                    |
 KB Creation                    |        [create KB-JWT]          |
                                |            |                    |
@@ -1506,7 +1527,7 @@ Content-Type: application/json
 </pre><a href="#section-6-9" class="pilcrow">¶</a>
 </div>
 <p id="section-6-10">Their server also lists <code>at://alice.example</code> in the <code>alsoKnownAs</code> of the account's actor.<a href="#section-6-10" class="pilcrow">¶</a></p>
-<p id="section-6-11">A resolving party that implements <span>[<a href="#HVP" class="cite xref">HVP</a>]</span> but not this document ignores the <code>me=</code> record and the <code>me</code> member, so the handle fails to resolve for it, unless it also has AT Protocol records.<a href="#section-6-11" class="pilcrow">¶</a></p>
+<p id="section-6-11">A resolving party that implements <span>[<a href="#HVP" class="cite xref">HVP</a>]</span> but not this document ignores the <code>me=</code> record and the <code>me</code> member, so the handle fails to resolve for it, unless it also has AT Protocol records. Browser support for domain handles that name other handles is deferred for now: the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>) expects the unique user identifier of a domain handle to be a DID.<a href="#section-6-11" class="pilcrow">¶</a></p>
 <blockquote id="section-6-12">
         <p id="section-6-12.1">Open Issue: ActivityPub implementations, such as Mastodon, use <code>alsoKnownAs</code> to list the other actors of an account, for example when it moves to another server, and might not expect it to contain <code>at</code> URIs. Whether <code>alsoKnownAs</code> is the right property for the back-link needs to be discussed with them.<a href="#section-6-12.1" class="pilcrow">¶</a></p>
 <p id="section-6-12.2">Open Issue: Whether an ActivityPub account should also be able to resolve its domain handle to a DID, for example to have an identity that survives a move to another server, or to let one DID document, and so one domain handle, serve both the AT Protocol and ActivityPub. ActivityPub implementations do not identify accounts by DIDs today, so a verifier that receives a DID would not necessarily know how to find, or interact with, the ActivityPub account that it belongs to; the DID document could name the actor in its <code>alsoKnownAs</code>, with a check that the actor refers back to the DID (<span>[<a href="#FEP-C390" class="cite xref">FEP-C390</a>]</span>).<a href="#section-6-12.2" class="pilcrow">¶</a></p>
@@ -1518,15 +1539,21 @@ Content-Type: application/json
       <h2 id="name-issuance-and-verification">
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-issuance-and-verification" class="section-name selfRef">Issuance and Verification</a>
       </h2>
-<p id="section-7-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a username handle is a handle of the username handle type, with the syntax and normalization of <a href="#username-handles" class="auto internal xref">Section 4</a> and the resolution of <a href="#resolve-user" class="auto internal xref">Section 5</a>. Its unique user identifier is an <code>https</code> URL, which is carried in the <code>sub</code> member of the HVT request and the <code>sub</code> claim of the HVT, while the <code>handle</code> remains the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.<a href="#section-7-1" class="pilcrow">¶</a></p>
-<p id="section-7-2">This document also extends the domain handle type of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: a domain handle that names another handle (<a href="#domain-handles" class="auto internal xref">Section 6</a>) has the unique user identifier of that handle, an <code>https</code> URL, rather than a DID, and its <code>handle</code> remains the domain handle.<a href="#section-7-2" class="pilcrow">¶</a></p>
-<p id="section-7-3">Example:<a href="#section-7-3" class="pilcrow">¶</a></p>
-<div class="lang-http sourcecode" id="section-7-4">
+<p id="section-7-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a username handle is a handle of the username handle type, with the syntax and normalization of <a href="#username-handles" class="auto internal xref">Section 4</a>, the resolution of <a href="#resolve-user" class="auto internal xref">Section 5</a>, and the token type <code>usvt+jwt</code>. Its unique user identifier is an <code>https</code> URL, which the issuer puts in the <code>sub</code> claim of the HVT, while the <code>account_id</code> of the HVT request and the <code>handle</code> claim of the HVT are the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-2">The HVT of a username handle is a <em>Username Verification Token</em> (USVT): an HVT whose <code>typ</code> is <code>usvt+jwt</code>. <code>usvt+jwt</code> is also the <code>format</code> of the HVT request for a username handle, and the name of the format in browser APIs, and an issuer that issues USVTs lists it in the <code>formats</code> of its issuer metadata (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>).<a href="#section-7-2" class="pilcrow">¶</a></p>
+<p id="section-7-3">Browser support for username handles, in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) and the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), is deferred for now. A browser API that supports them would send the username handle, as it is displayed, with its leading <code>@</code>, as the <code>account_id</code> of the HVT request, and the issuer parses it as described in <a href="#parsing" class="auto internal xref">Section 4.3</a>.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<blockquote id="section-7-4">
+        <p id="section-7-4.1">Open Issue: The accounts of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) have a <code>username</code> member, which is a name that the browser displays for the account, rather than a username handle. A browser API that supports username handles would carry them in the <code>handle</code> member of the account, as for domain handles, and the term "username handle" could be confused with FedCM's <code>username</code>.<a href="#section-7-4.1" class="pilcrow">¶</a></p>
+</blockquote>
+<p id="section-7-5">This document also extends the domain handle type of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: a domain handle that names another handle (<a href="#domain-handles" class="auto internal xref">Section 6</a>) has the unique user identifier of that handle, an <code>https</code> URL, rather than a DID, and its <code>handle</code> remains the domain handle. Its token type remains <code>hvt+jwt</code>, the token type of domain handles.<a href="#section-7-5" class="pilcrow">¶</a></p>
+<p id="section-7-6">Example:<a href="#section-7-6" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-7-7">
 <pre>POST /hvp/issuance HTTP/1.1
 Host: social.example
+Origin: null
 Cookie: session=...
 Content-Type: application/json
-Sec-Fetch-Dest: handle-verification
+Sec-Fetch-Dest: webidentity
 Content-Digest: \
     sha-256=:...:
 Signature-Input: sig=("@method" "@authority" "@path" \
@@ -1535,12 +1562,11 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"handle":"alice@social.example",
- "sub":"https://social.example/users/alice"}
-</pre><a href="#section-7-4" class="pilcrow">¶</a>
+{"format":"usvt+jwt","account_id":"@alice@social.example"}
+</pre><a href="#section-7-7" class="pilcrow">¶</a>
 </div>
-<p id="section-7-5">and the payload of the resulting HVT:<a href="#section-7-5" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-7-6">
+<p id="section-7-8">and the payload of the resulting USVT, whose <code>typ</code> is <code>usvt+jwt</code>:<a href="#section-7-8" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-7-9">
 <pre>{
   "iss": "https://social.example",
   "iat": 1792620000,
@@ -1555,9 +1581,9 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
   "handle": "alice@social.example",
   "sub": "https://social.example/users/alice"
 }
-</pre><a href="#section-7-6" class="pilcrow">¶</a>
+</pre><a href="#section-7-9" class="pilcrow">¶</a>
 </div>
-<p id="section-7-7">As for every handle type, a verifier recognizes a username handle by the form of its <code>handle</code> claim (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>).<a href="#section-7-7" class="pilcrow">¶</a></p>
+<p id="section-7-10">As for every handle type, a verifier recognizes a username handle by the form of its <code>handle</code> claim (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), and a USVT by its <code>typ</code>.<a href="#section-7-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="privacy-considerations">
@@ -1617,7 +1643,17 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
       <h2 id="name-iana-considerations">
 <a href="#section-10" class="section-number selfRef">10. </a><a href="#name-iana-considerations" class="section-name selfRef">IANA Considerations</a>
       </h2>
-<p id="section-10-1">This document has no IANA actions.<a href="#section-10-1" class="pilcrow">¶</a></p>
+<div id="media-types">
+<section id="section-10.1">
+        <h3 id="name-media-types">
+<a href="#section-10.1" class="section-number selfRef">10.1. </a><a href="#name-media-types" class="section-name selfRef">Media Types</a>
+        </h3>
+<p id="section-10.1-1">This document registers the <code>application/usvt+jwt</code> media type in the "Media Types" registry (<span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>), for the <code>typ</code> header of the USVT (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-10.1-1" class="pilcrow">¶</a></p>
+<blockquote id="section-10.1-2">
+          <p id="section-10.1-2.1">Open Issue: Complete the media type registration template.<a href="#section-10.1-2.1" class="pilcrow">¶</a></p>
+</blockquote>
+</section>
+</div>
 </section>
 </div>
 <div id="design-rationale">
@@ -1689,11 +1725,22 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <a href="#section-13" class="section-number selfRef">13. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
 <p id="section-13-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-13-1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-13-2.1">
+<ul class="normal">
+<li class="normal" id="section-13-2.1">
           <p id="section-13-2.1.1">draft-goto-username-handle-verification-00<a href="#section-13-2.1.1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-13-2.1.2.1">Initial draft, covering username handles, previously part of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>.<a href="#section-13-2.1.2.1" class="pilcrow">¶</a>
+<ul class="compact normal">
+<li class="compact normal" id="section-13-2.1.2.1">Initial draft, covering username handles, previously part of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>.<a href="#section-13-2.1.2.1" class="pilcrow">¶</a>
+</li>
+          </ul>
+</li>
+        <li class="normal" id="section-13-2.2">
+          <p id="section-13-2.2.1">draft-goto-username-handle-verification-01<a href="#section-13-2.2.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-13-2.2.2.1">Defined the Username Verification Token (USVT), the HVT of username handles, with the token type and format <code>usvt+jwt</code>, and registered the <code>application/usvt+jwt</code> media type.<a href="#section-13-2.2.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-13-2.2.2.2">Aligned with <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: the HVT request has the body <code>{"format": "usvt+jwt", "account_id": ...}</code>, whose <code>account_id</code> is the username handle, and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>, and the issuer fills in <code>sub</code>.<a href="#section-13-2.2.2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-13-2.2.2.3">Noted that browser support for username handles, and for domain handles that name other handles, is deferred, and added an open issue on the collision with FedCM's <code>username</code> member.<a href="#section-13-2.2.2.3" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -1724,6 +1771,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <dt id="RFC3986">[RFC3986]</dt>
         <dd>
 <span class="refAuthor">Berners-Lee, T.</span>, <span class="refAuthor">Fielding, R.</span>, and <span class="refAuthor">L. Masinter</span>, <span class="refTitle">"Uniform Resource Identifier (URI): Generic Syntax"</span>, <span class="seriesInfo">STD 66</span>, <span class="seriesInfo">RFC 3986</span>, <span class="seriesInfo">DOI 10.17487/RFC3986</span>, <time datetime="2005-01" class="refDate">January 2005</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc3986">https://www.rfc-editor.org/info/rfc3986</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC6838">[RFC6838]</dt>
+        <dd>
+<span class="refAuthor">Freed, N.</span>, <span class="refAuthor">Klensin, J.</span>, and <span class="refAuthor">T. Hansen</span>, <span class="refTitle">"Media Type Specifications and Registration Procedures"</span>, <span class="seriesInfo">BCP 13</span>, <span class="seriesInfo">RFC 6838</span>, <span class="seriesInfo">DOI 10.17487/RFC6838</span>, <time datetime="2013-01" class="refDate">January 2013</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc6838">https://www.rfc-editor.org/info/rfc6838</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC7033">[RFC7033]</dt>
         <dd>
@@ -1760,6 +1811,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
         <dd>
 <span class="refAuthor">Bluesky Social PBC</span>, <span class="refTitle">"AT Protocol: AT URI Scheme"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://atproto.com/specs/at-uri-scheme">https://atproto.com/specs/at-uri-scheme</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="DELEGATION">[DELEGATION]</dt>
+        <dd>
+<span class="refAuthor">W3C Federated Identity Community Group</span>, <span class="refTitle">"Delegation-oriented FedCM"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://w3c-fedid.github.io/delegation/">https://w3c-fedid.github.io/delegation/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="DID-CORE">[DID-CORE]</dt>
         <dd>
 <span class="refAuthor">W3C</span>, <span class="refTitle">"Decentralized Identifiers (DIDs) v1.0"</span>, <span class="refContent">W3C Recommendation</span>, <time datetime="2022-07" class="refDate">July 2022</time>, <span>&lt;<a href="https://www.w3.org/TR/did-1.0/">https://www.w3.org/TR/did-1.0/</a>&gt;</span>. </dd>
@@ -1767,6 +1822,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <dt id="EVP">[EVP]</dt>
         <dd>
 <span class="refAuthor">Hardt, D.</span> and <span class="refAuthor">S. Goto</span>, <span class="refTitle">"Email Verification Protocol"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-hardt-email-verification-latest</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-email-verification/">https://datatracker.ietf.org/doc/draft-hardt-email-verification/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="FEDCM">[FEDCM]</dt>
+        <dd>
+<span class="refAuthor">W3C Federated Identity Working Group</span>, <span class="refTitle">"Federated Credential Management API"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://w3c-fedid.github.io/FedCM/">https://w3c-fedid.github.io/FedCM/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="FEP-2C59">[FEP-2C59]</dt>
         <dd>
@@ -1779,6 +1838,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <dt id="HANDLES-TF">[HANDLES-TF]</dt>
         <dd>
 <span class="refAuthor">Ahooja, A.</span> and <span class="refAuthor">E. Smith</span>, <span class="refTitle">"Proposal to Create Handles Task Force"</span>, <span class="refContent">W3C Social Web Incubator Community Group</span>, <time datetime="2026-08" class="refDate">August 2026</time>, <span>&lt;<a href="https://lists.w3.org/Archives/Public/public-swicg/2026Aug/0015.html">https://lists.w3.org/Archives/Public/public-swicg/2026Aug/0015.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="IDP-REGISTRATION">[IDP-REGISTRATION]</dt>
+        <dd>
+<span class="refAuthor">W3C Federated Identity Community Group</span>, <span class="refTitle">"IdP Registration API"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://w3c-fedid.github.io/idp-registration/">https://w3c-fedid.github.io/idp-registration/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="INDIEAUTH">[INDIEAUTH]</dt>
         <dd>
@@ -1960,13 +2023,6 @@ Result:        not a handle; @shanselman@hachyderm.io is
 </address>
 </section>
 </div>
-<script>const toc = document.getElementById("toc");
-toc.querySelector("h2").addEventListener("click", e => {
-  toc.classList.toggle("active");
-});
-toc.querySelector("nav").addEventListener("click", e => {
-  toc.classList.remove("active");
-});
-</script>
+
 </body>
 </html>

@@ -10,7 +10,7 @@
        This document defines the Handle Verification Protocol (HVP), the HTTP-level protocol by which a browser obtains a signed Handle Verification Token (HVT) from an issuer attesting that the user controls a  handle , and presents it to a verifier. HVP uses the same three-party model as the Email Verification Protocol ( ), in which the browser intermediates between the verifier and the issuer and hides the verifier's identity from the issuer. 
        This document defines handles, handle types, handle normalization and resolution, issuers, the HVT request, the HVT, its key binding (HVT+KB), and the verification of the HVT+KB, which are the same for every handle type. It also defines one handle type:  domain handles , such as  @alice.example , which are used by the AT Protocol, and which are resolved through a DID document in a way that is backwards compatible with the AT Protocol. The browser API, which is defined separately (for example, by the W3C IdP Registration API ( )), defines which handle types are supported, how the user selects a handle, and how the HVT+KB is delivered to the verifier. 
     " name="description">
-<meta content="xml2rfc 3.31.0" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="handle" name="keyword">
 <meta content="verification" name="keyword">
 <meta content="identity" name="keyword">
@@ -20,22 +20,25 @@
 <meta content="did" name="keyword">
 <meta content="draft-goto-handle-verification-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.31.0
-    Python 3.9.6
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.4
+    ConfigArgParse 1.9.0
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.0.2
-    platformdirs 4.4.0
-    pycountry 24.6.1
-    pypdf 6.21.1
+    lxml 6.1.3
+    natsort 8.4.0
+    platformdirs 4.13.6
+    pycountry 26.2.16
     PyYAML 6.0.3
-    requests 2.32.5
-    wcwidth 0.9.2
+    requests 2.34.2
+    wcwidth 0.9.4
+    weasyprint 70.0
 -->
 <link href="draft-goto-handle-verification.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
+
+
 <style type="text/css">@font-face {
   font-family: 'Lora';
   font-style: italic;
@@ -1041,18 +1044,25 @@ svg {
   }
 }
 </style>
-
+<script>const toc = document.getElementById("toc");
+toc.querySelector("h2").addEventListener("click", e => {
+  toc.classList.toggle("active");
+});
+toc.querySelector("nav").addEventListener("click", e => {
+  toc.classList.remove("active");
+});
+</script>
 </head>
 <body class="xml2rfc">
 <table class="ears">
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">HVP</td>
-<td class="right">October 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Goto</td>
-<td class="center">Expires 29 April 2027</td>
+<td class="center">Expires 17 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1075,12 @@ svg {
 <dd class="internet-draft">draft-goto-handle-verification-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-10-26" class="published">26 October 2026</time>
+<time datetime="2026-12-14" class="published">14 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-04-29">29 April 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1112,7 +1122,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 29 April 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1416,7 +1426,7 @@ svg {
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.19">
-            <p id="section-toc.1-1.19.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-relationship-to-idp-registr" class="internal xref">Relationship to IdP Registration</a></p>
+            <p id="section-toc.1-1.19.1"><a href="#appendix-B" class="auto internal xref">Appendix B</a>.  <a href="#name-relationship-to-delegation-" class="internal xref">Relationship to Delegation and IdP Registration</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.20">
             <p id="section-toc.1-1.20.1"><a href="#appendix-C" class="auto internal xref">Appendix C</a>.  <a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
@@ -1467,10 +1477,10 @@ svg {
             <strong>Resolution</strong> (<a href="#resolution" class="auto internal xref">Section 5</a>): how a handle is resolved to a unique user identifier, checked against the handle, and turned into the issuer that the user has authorized to vouch for it. Each handle type defines its own resolution.<a href="#section-1.2-2.2" class="pilcrow">¶</a>
 </li>
           <li id="section-1.2-2.3">
-            <strong>Issuance and verification</strong>: how a browser obtains a Handle Verification Token (HVT) from the authorized issuer, and how a verifier verifies it. This part reuses the token request, key binding, and token format of EVP, and is the same for every handle type.<a href="#section-1.2-2.3" class="pilcrow">¶</a>
+            <strong>Issuance and verification</strong>: how a browser obtains a Handle Verification Token (HVT) from the authorized issuer, and how a verifier verifies it. This part uses the issuance request of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), which is modeled on the token request of EVP, and reuses the key binding and token format of EVP. It is the same for every handle type, except for the token type that each handle type defines.<a href="#section-1.2-2.3" class="pilcrow">¶</a>
 </li>
         </ol>
-<p id="section-1.2-3">This document defines one handle type, domain handles (<a href="#domain-handles" class="auto internal xref">Section 6</a>), which are resolved to a DID in a way that is backwards compatible with the AT Protocol (<a href="#atproto-compat" class="auto internal xref">Section 6.4.1</a>). Nothing in issuance or verification depends on the handle type, or on the ecosystem that the account belongs to.<a href="#section-1.2-3" class="pilcrow">¶</a></p>
+<p id="section-1.2-3">This document defines one handle type, domain handles (<a href="#domain-handles" class="auto internal xref">Section 6</a>), which are resolved to a DID in a way that is backwards compatible with the AT Protocol (<a href="#atproto-compat" class="auto internal xref">Section 6.4.1</a>). Nothing in issuance or verification depends on the handle type, other than the token type, or on the ecosystem that the account belongs to.<a href="#section-1.2-3" class="pilcrow">¶</a></p>
 <p id="section-1.2-4">HVP keeps the privacy properties of EVP: the browser intermediates between the verifier and the issuer, so the issuer does not learn which verifier the user is signing in to.<a href="#section-1.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1488,7 +1498,7 @@ svg {
         <h3 id="name-relationship-to-evp">
 <a href="#section-1.4" class="section-number selfRef">1.4. </a><a href="#name-relationship-to-evp" class="section-name selfRef">Relationship to EVP</a>
         </h3>
-<p id="section-1.4-1">HVP reuses the mechanics of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> (the token request, key binding, and token format) with the substitutions described in this document. A browser API can offer both, using EVP for email addresses and HVP for handles.<a href="#section-1.4-1" class="pilcrow">¶</a></p>
+<p id="section-1.4-1">HVP reuses the mechanics of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> (the signing of the token request, key binding, and token format) with the substitutions described in this document. Its HVT request is the issuance request of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), which is modeled on the token request of EVP. A browser API can offer both, using EVP for email addresses and HVP for handles.<a href="#section-1.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="relationship-to-the-browser-api">
@@ -1496,7 +1506,7 @@ svg {
         <h3 id="name-relationship-to-the-browser">
 <a href="#section-1.5" class="section-number selfRef">1.5. </a><a href="#name-relationship-to-the-browser" class="section-name selfRef">Relationship to the Browser API</a>
         </h3>
-<p id="section-1.5-1">This document specifies the IETF protocol aspects of handle verification: the HTTP-level interactions between the browser, the issuer, and the verifier, and the lookups needed to resolve a handle. How the browser learns about the user's handles, how the user selects one, and how the browser communicates with the verifier are defined separately. The W3C IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), an extension of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>), is one such API. See <a href="#idp-registration" class="auto internal xref">Appendix B</a>.<a href="#section-1.5-1" class="pilcrow">¶</a></p>
+<p id="section-1.5-1">This document specifies the IETF protocol aspects of handle verification: the HTTP-level interactions between the browser, the issuer, and the verifier, and the lookups needed to resolve a handle. How the browser learns about the user's handles, how the user selects one, and how the browser communicates with the verifier are defined separately. The W3C IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), an extension of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) and of its Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), is one such API. See <a href="#idp-registration" class="auto internal xref">Appendix B</a>.<a href="#section-1.5-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1514,7 +1524,7 @@ svg {
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.3">Handle type:</dt>
-        <dd style="margin-left: 1.5em" id="section-2-3.4">A syntactically distinct form of handle, with its own syntax, normalization, and resolution, such as domain handles. See <a href="#handles" class="auto internal xref">Section 4</a>.<a href="#section-2-3.4" class="pilcrow">¶</a>
+        <dd style="margin-left: 1.5em" id="section-2-3.4">A syntactically distinct form of handle, with its own syntax, normalization, resolution, and token type, such as domain handles. See <a href="#handles" class="auto internal xref">Section 4</a>.<a href="#section-2-3.4" class="pilcrow">¶</a>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-3.5">Domain handle:</dt>
@@ -1577,7 +1587,7 @@ svg {
                                |    identifier, issuer]          |
                                |            |                    |
 3.4 HVT Request                |            |-- POST /issuance -&gt;|
-                               |            |   (handle, sub)    |
+                               |            | (format,account_id)|
                                |            |                    |
 3.5 HVT Issuance               |            |&lt;------- HVT -------|
                                |            |                    |
@@ -1589,7 +1599,8 @@ svg {
                          verify HVT+KB]     |                    |
 </pre><a href="#section-3-2" class="pilcrow">¶</a>
 </div>
-<p id="section-3-3">The flow is the same as the flow of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, with two differences: the browser and the verifier <em>resolve</em> the handle (<a href="#resolution" class="auto internal xref">Section 5</a>) where EVP looks up a DNS delegation record, and the token is an HVT rather than an EVT.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<p id="section-3-3">The flow is the same as the flow of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, with three differences: the browser and the verifier <em>resolve</em> the handle (<a href="#resolution" class="auto internal xref">Section 5</a>) where EVP looks up a DNS delegation record, the HVT request is the issuance request of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), and the token is an HVT rather than an EVT.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<p id="section-3-4">The browser resolves the handle before the HVT request, which is how it finds the issuer when it starts from a handle that the user typed. A browser API can also start from an account that an issuer returned, for example from the accounts endpoint of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), as extended by the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), in which case it already knows the issuer and the handle. It can then send the HVT request first, and resolve the handle when it verifies the HVT (<a href="#hvt-verification" class="auto internal xref">Section 8.3</a>), after issuance. The HVT request is the same in both cases, and so is the verification of the HVT: the browser does not deliver an HVT whose handle does not resolve to its <code>sub</code> and its <code>iss</code>.<a href="#section-3-4" class="pilcrow">¶</a></p>
 <div id="handle-discovery">
 <section id="section-3.1">
         <h3 id="name-handle-discovery">
@@ -1611,7 +1622,7 @@ svg {
         <h3 id="name-handle-resolution">
 <a href="#section-3.3" class="section-number selfRef">3.3. </a><a href="#name-handle-resolution" class="section-name selfRef">Handle Resolution</a>
         </h3>
-<p id="section-3.3-1">The browser resolves the handle as described in <a href="#resolution" class="auto internal xref">Section 5</a>. Resolution produces the unique user identifier and the authorized issuer. The browser fetches the issuer's metadata (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>). From this point onward, the handle and the unique user identifier are never altered: they are sent byte-for-byte in the HVT request, and returned byte-for-byte in the <code>handle</code> and <code>sub</code> claims.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+<p id="section-3.3-1">The browser resolves the handle as described in <a href="#resolution" class="auto internal xref">Section 5</a>. Resolution produces the unique user identifier and the authorized issuer. The browser fetches the issuer's metadata (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>). From this point onward, the handle and the unique user identifier are never altered: the handle is sent in the HVT request, and returned in normalized form in the <code>handle</code> claim, and the issuer returns the unique user identifier of the account in the <code>sub</code> claim, which has to be byte-for-byte identical to the one that resolution produced.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="token-request">
@@ -1619,7 +1630,7 @@ svg {
         <h3 id="name-hvt-request">
 <a href="#section-3.4" class="section-number selfRef">3.4. </a><a href="#name-hvt-request" class="section-name selfRef">HVT Request</a>
         </h3>
-<p id="section-3.4-1">The browser sends an HVT request to the issuer's <code>issuance_endpoint</code>. The request is the token request of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, with the substitutions listed in <a href="#token-request-details" class="auto internal xref">Section 7.3</a>.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
+<p id="section-3.4-1">The browser sends an HVT request to the issuer's <code>vc_issuance_endpoint</code>. The request is the issuance request of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), signed as the token request of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, as described in <a href="#token-request-details" class="auto internal xref">Section 7.3</a>.<a href="#section-3.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="hvt-issuance">
@@ -1627,7 +1638,7 @@ svg {
         <h3 id="name-hvt-issuance">
 <a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-hvt-issuance" class="section-name selfRef">HVT Issuance</a>
         </h3>
-<p id="section-3.5-1">The issuer verifies the request, checks that the browser's cookies represent a signed-in user who controls the handle, and returns an HVT (<a href="#hvt" class="auto internal xref">Section 8</a>) as the value of <code>issuance_token</code> in an <code>application/json</code> response, as in <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.5-1">The issuer verifies the request, checks that the browser's cookies represent a signed-in user who controls the handle, and returns an HVT (<a href="#hvt" class="auto internal xref">Section 8</a>), in which it puts the unique user identifier of the user's account, as the value of <code>token</code> in an <code>application/json</code> response, as in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>).<a href="#section-3.5-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="kb-creation">
@@ -1635,7 +1646,7 @@ svg {
         <h3 id="name-kb-creation">
 <a href="#section-3.6" class="section-number selfRef">3.6. </a><a href="#name-kb-creation" class="section-name selfRef">KB Creation</a>
         </h3>
-<p id="section-3.6-1">The browser verifies the HVT (<a href="#hvt-verification" class="auto internal xref">Section 8.3</a>), additionally confirming that the <code>handle</code> and <code>sub</code> claims are byte-for-byte identical to the handle and unique user identifier it requested and that the <code>cnf.jwk</code> claim matches the public key it generated. It then creates a KB-JWT and combines it with the HVT as described in <a href="#kb" class="auto internal xref">Section 9</a>.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
+<p id="section-3.6-1">The browser verifies the HVT (<a href="#hvt-verification" class="auto internal xref">Section 8.3</a>), additionally confirming that the <code>handle</code> claim is byte-for-byte identical to the normalized form of the handle it requested, that the <code>sub</code> claim is byte-for-byte identical to the unique user identifier that resolution of the handle produces, and that the <code>cnf.jwk</code> claim matches the public key it generated. It then creates a KB-JWT and combines it with the HVT as described in <a href="#kb" class="auto internal xref">Section 9</a>.<a href="#section-3.6-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="token-presentation">
@@ -1665,14 +1676,16 @@ svg {
 <ul class="compact">
 <li class="compact" id="section-4-2.1">the syntax of its handles, how they are displayed, and how they are normalized;<a href="#section-4-2.1" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="section-4-2.2">how a handle of that type is parsed from what a user typed; and<a href="#section-4-2.2" class="pilcrow">¶</a>
+        <li class="compact" id="section-4-2.2">how a handle of that type is parsed from what a user typed;<a href="#section-4-2.2" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="section-4-2.3">how a handle of that type is resolved to a unique user identifier and an authorized issuer (<a href="#resolution" class="auto internal xref">Section 5</a>).<a href="#section-4-2.3" class="pilcrow">¶</a>
+        <li class="compact" id="section-4-2.3">how a handle of that type is resolved to a unique user identifier and an authorized issuer (<a href="#resolution" class="auto internal xref">Section 5</a>); and<a href="#section-4-2.3" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="section-4-2.4">its <em>token type</em>, which is the <code>typ</code> of the HVTs for its handles (<a href="#hvt-structure" class="auto internal xref">Section 8.1</a>), and also the name of their format in browser APIs, such as the <code>format</code> of the HVT request (<a href="#token-request-details" class="auto internal xref">Section 7.3</a>).<a href="#section-4-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
-<p id="section-4-3">Everything else, that is, the issuers, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is the same for every handle type. This document defines one handle type, domain handles (<a href="#domain-handles" class="auto internal xref">Section 6</a>).<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-3">Everything else, that is, the issuers, the HVT request, the HVT, its key binding, and the verification of the HVT+KB, is the same for every handle type, with the token type of the handle's type. This document defines one handle type, domain handles (<a href="#domain-handles" class="auto internal xref">Section 6</a>), whose token type is <code>hvt+jwt</code>.<a href="#section-4-3" class="pilcrow">¶</a></p>
 <blockquote id="section-4-4">
-        <p id="section-4-4.1">Note: Other documents define other handle types: URL handles (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>), such as <code>https://social.example/users/alice</code>, and username handles (<span>[<a href="#USERNAME-HANDLES" class="cite xref">USERNAME-HANDLES</a>]</span>), such as <code>@alice@social.example</code>.<a href="#section-4-4.1" class="pilcrow">¶</a></p>
+        <p id="section-4-4.1">Note: Other documents define other handle types: URL handles (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>), such as <code>https://social.example/users/alice</code>, whose token type is <code>uvt+jwt</code>, and username handles (<span>[<a href="#USERNAME-HANDLES" class="cite xref">USERNAME-HANDLES</a>]</span>), such as <code>@alice@social.example</code>, whose token type is <code>usvt+jwt</code>.<a href="#section-4-4.1" class="pilcrow">¶</a></p>
 </blockquote>
 <p id="section-4-5">A browser, an issuer, or a verifier supports some set of handle types. A handle of a type that it does not support is not a handle for it.<a href="#section-4-5" class="pilcrow">¶</a></p>
 <div id="normalization">
@@ -1813,6 +1826,7 @@ svg {
       </h2>
 <p id="section-6-1">A <em>domain handle</em> is a DNS name, such as <code>alice.example</code>. Domain handles are the handles of the AT Protocol (<span>[<a href="#ATPROTO-HANDLE" class="cite xref">ATPROTO-HANDLE</a>]</span>), and the domain-based handles proposed for ActivityPub (<span>[<a href="#HANDLES-TF" class="cite xref">HANDLES-TF</a>]</span>). In DID documents, a domain handle is written as an <code>at</code> URI (<span>[<a href="#ATPROTO-URI" class="cite xref">ATPROTO-URI</a>]</span>), <code>at://</code> followed by the handle, such as <code>at://alice.example</code>, as in the AT Protocol. This document uses that form for domain handles of every ecosystem.<a href="#section-6-1" class="pilcrow">¶</a></p>
 <p id="section-6-2">A domain handle is displayed with a leading <code>@</code>, as in <code>@alice.example</code>, and is carried in the protocol without it.<a href="#section-6-2" class="pilcrow">¶</a></p>
+<p id="section-6-3">The token type (<a href="#handles" class="auto internal xref">Section 4</a>) of domain handles is <code>hvt+jwt</code>.<a href="#section-6-3" class="pilcrow">¶</a></p>
 <div id="handle-syntax">
 <section id="section-6.1">
         <h3 id="name-syntax">
@@ -2007,14 +2021,14 @@ GET https://plc.directory/did:plc:bftbdgcbe4zclvpkboe4hleq
         <h3 id="name-issuer-metadata">
 <a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-issuer-metadata" class="section-name selfRef">Issuer Metadata</a>
         </h3>
-<p id="section-7.2-1">An issuer serves its metadata at <code>$ISSUER/.well-known/handle-verification</code>, where <code>$ISSUER</code> is its issuer identifier. For <code>https://issuer.example</code>, this is <code>https://issuer.example/.well-known/handle-verification</code>.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<p id="section-7.2-2">The metadata document is a JSON object with the following members:<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-1">An issuer serves its metadata in the well-known file of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>), at <code>$ISSUER/.well-known/web-identity</code>, where <code>$ISSUER</code> is its issuer identifier, that is, at the root of the issuer's origin. For <code>https://issuer.example</code>, this is <code>https://issuer.example/.well-known/web-identity</code>. This is the same file that the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) and the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>) read.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">The metadata document is a JSON object with the following members. URLs in it are resolved against the URL of the metadata document, as in FedCM.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-7.2-3.1">
             <code>issuer</code> (REQUIRED): The issuer identifier. It MUST be identical to the issuer identifier that the document was fetched under, and a party that fetches the document MUST reject it if it is not (as in Section 3.3 of <span>[<a href="#RFC8414" class="cite xref">RFC8414</a>]</span>).<a href="#section-7.2-3.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.2-3.2">
-            <code>issuance_endpoint</code> (REQUIRED): The URL that the browser sends HVT requests to. It MUST be an <code>https</code> URL that is same site (<span>[<a href="#WHATWG.HTML" class="cite xref">WHATWG.HTML</a>]</span>) with the issuer identifier, so that the HVT request carries the cookies of the issuer's site; a party that fetches the metadata MUST reject it otherwise.<a href="#section-7.2-3.2" class="pilcrow">¶</a>
+            <code>vc_issuance_endpoint</code> (REQUIRED): The URL that the browser sends HVT requests to, which is the VC issuance endpoint of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>). It MUST be an <code>https</code> URL that is same site (<span>[<a href="#WHATWG.HTML" class="cite xref">WHATWG.HTML</a>]</span>) with the issuer identifier, so that the HVT request carries the cookies of the issuer's site; a party that fetches the metadata MUST reject it otherwise.<a href="#section-7.2-3.2" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.2-3.3">
             <code>jwks_uri</code> (REQUIRED): The URL of the issuer's JSON Web Key Set (<span>[<a href="#RFC7517" class="cite xref">RFC7517</a>]</span>), used to verify HVTs.<a href="#section-7.2-3.3" class="pilcrow">¶</a>
@@ -2023,23 +2037,30 @@ GET https://plc.directory/did:plc:bftbdgcbe4zclvpkboe4hleq
             <code>signing_alg_values_supported</code> (OPTIONAL): As defined by <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-7.2-3.4" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.2-3.5">
-            <code>federations</code> (OPTIONAL): An array of <code>https</code> URLs, each of which identifies a federation that the accounts of the issuer belong to, such as <code>https://atproto.com</code>. HVP does not interpret these URLs, and verification does not depend on them. A browser API uses them to offer a verifier only the handles whose issuers belong to the federations that the verifier asks for (<a href="#idp-registration" class="auto internal xref">Appendix B</a>).<a href="#section-7.2-3.5" class="pilcrow">¶</a>
+            <code>formats</code> (REQUIRED): An array of the formats that the issuer issues, as in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>). It MUST include the token type of every handle type that the issuer issues HVTs for (<a href="#handles" class="auto internal xref">Section 4</a>): for domain handles, <code>hvt+jwt</code>.<a href="#section-7.2-3.5" class="pilcrow">¶</a>
+</li>
+          <li class="compact" id="section-7.2-3.6">
+            <code>federations</code> (OPTIONAL): An array of <code>https</code> URLs, each of which identifies a federation that the accounts of the issuer belong to, such as <code>https://atproto.com</code>. HVP does not interpret these URLs, and verification does not depend on them. A browser API uses them to offer a verifier only the handles whose issuers belong to the federations that the verifier asks for (<a href="#idp-registration" class="auto internal xref">Appendix B</a>).<a href="#section-7.2-3.6" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-7.2-4">Example:<a href="#section-7.2-4" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-7.2-5">
+<p id="section-7.2-4">The document can also have members that FedCM and browser APIs define, such as the <code>accounts_endpoint</code>, <code>login_url</code>, and <code>branding</code> of the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>). HVP does not use them, and ignores members that it does not define.<a href="#section-7.2-4" class="pilcrow">¶</a></p>
+<p id="section-7.2-5">Example:<a href="#section-7.2-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-7.2-6">
 <pre>{
   "issuer": "https://issuer.example",
-  "issuance_endpoint": "https://issuer.example/hvp/issuance",
+  "vc_issuance_endpoint": "https://issuer.example/hvp/issuance",
   "jwks_uri": "https://issuer.example/hvp/jwks",
   "signing_alg_values_supported": ["Ed25519", "ES256"],
-  "federations": ["https://atproto.com"]
+  "formats": ["hvt+jwt"],
+  "federations": ["https://atproto.com"],
+  "accounts_endpoint": "https://issuer.example/fedcm/accounts",
+  "login_url": "https://issuer.example/login"
 }
-</pre><a href="#section-7.2-5" class="pilcrow">¶</a>
+</pre><a href="#section-7.2-6" class="pilcrow">¶</a>
 </div>
-<p id="section-7.2-6">An issuer that also acts as an EVP issuer serves its EVP metadata and its HVP metadata at their respective well-known paths. It MAY use the same keys for both.<a href="#section-7.2-6" class="pilcrow">¶</a></p>
-<blockquote id="section-7.2-7">
-          <p id="section-7.2-7.1">Open Issue: Whether requiring the <code>issuance_endpoint</code> to be same site with the issuer identifier is appropriate, and whether <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> has, or should have, the same requirement, so that HVP does not diverge from it.<a href="#section-7.2-7.1" class="pilcrow">¶</a></p>
+<p id="section-7.2-7">An issuer that also acts as an EVP issuer serves its EVP metadata at the well-known path of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, and its HVP metadata in its <code>web-identity</code> file. It MAY use the same keys for both.<a href="#section-7.2-7" class="pilcrow">¶</a></p>
+<blockquote id="section-7.2-8">
+          <p id="section-7.2-8.1">Open Issue: Whether requiring the <code>vc_issuance_endpoint</code> to be same site with the issuer identifier is appropriate, and whether <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> and the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) have, or should have, the same requirement, so that HVP does not diverge from them.<a href="#section-7.2-8.1" class="pilcrow">¶</a></p>
 </blockquote>
 </section>
 </div>
@@ -2048,31 +2069,35 @@ GET https://plc.directory/did:plc:bftbdgcbe4zclvpkboe4hleq
         <h3 id="name-hvt-request-2">
 <a href="#section-7.3" class="section-number selfRef">7.3. </a><a href="#name-hvt-request-2" class="section-name selfRef">HVT Request</a>
         </h3>
-<p id="section-7.3-1">The HVT request is the token request of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, including its use of HTTP Message Signatures (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) and the <code>hwk</code> key scheme, with the following substitutions:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
+<p id="section-7.3-1">The HVT request is the issuance request of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), that is, a request to its VC issuance endpoint, which is modeled on the token request of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, and is signed as that request is, with HTTP Message Signatures (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) and the <code>hwk</code> key scheme. In particular:<a href="#section-7.3-1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-7.3-2.1">The browser performs <a href="#resolution" class="auto internal xref">Section 5</a>, not EVP's issuer discovery, to obtain the issuer and its metadata, and sends the request to the <code>issuance_endpoint</code> of the HVP metadata.<a href="#section-7.3-2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-7.3-2.1">The browser performs <a href="#resolution" class="auto internal xref">Section 5</a>, not EVP's issuer discovery, to obtain the issuer and its metadata, and sends the request to the <code>vc_issuance_endpoint</code> of the issuer metadata (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>).<a href="#section-7.3-2.1" class="pilcrow">¶</a>
 </li>
-          <li class="compact" id="section-7.3-2.2">
-            <p id="section-7.3-2.2.1">The request body is a JSON object with the following members:<a href="#section-7.3-2.2.1" class="pilcrow">¶</a></p>
+          <li class="compact" id="section-7.3-2.2">The request is a <code>POST</code> request with the user's cookies, an opaque <code>Origin</code>, and no referrer, as in the Delegation API.<a href="#section-7.3-2.2" class="pilcrow">¶</a>
+</li>
+          <li class="compact" id="section-7.3-2.3">
+            <p id="section-7.3-2.3.1">The request body is a JSON object with the following members, and nothing else:<a href="#section-7.3-2.3.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-7.3-2.2.2.1">
-                <code>handle</code> (REQUIRED): The handle that the user selected, in normalized form (<a href="#normalization" class="auto internal xref">Section 4.1</a>).<a href="#section-7.3-2.2.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-7.3-2.3.2.1">
+                <code>format</code> (REQUIRED): The token type of the handle's handle type (<a href="#handles" class="auto internal xref">Section 4</a>): for a domain handle, <code>hvt+jwt</code>.<a href="#section-7.3-2.3.2.1" class="pilcrow">¶</a>
 </li>
-              <li class="compact" id="section-7.3-2.2.2.2">
-                <code>sub</code> (REQUIRED): The unique user identifier that the handle resolves to, byte-for-byte as resolution produced it: for a domain handle, its DID.<a href="#section-7.3-2.2.2.2" class="pilcrow">¶</a>
+              <li class="compact" id="section-7.3-2.3.2.2">
+                <code>account_id</code> (REQUIRED): The handle that the user selected. A browser MAY send it as it is displayed, for example with a leading <code>@</code>, as the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>) does; the issuer parses it as described in <a href="#parsing" class="auto internal xref">Section 4.2</a>.<a href="#section-7.3-2.3.2.2" class="pilcrow">¶</a>
 </li>
             </ul>
 </li>
-          <li class="compact" id="section-7.3-2.3">The <code>Sec-Fetch-Dest</code> header has the value <code>handle-verification</code>.<a href="#section-7.3-2.3" class="pilcrow">¶</a>
+          <li class="compact" id="section-7.3-2.4">The <code>Sec-Fetch-Dest</code> header has the value <code>webidentity</code>, as in the Delegation API.<a href="#section-7.3-2.4" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-7.3-3">Example:<a href="#section-7.3-3" class="pilcrow">¶</a></p>
-<div class="lang-http sourcecode" id="section-7.3-4">
+<p id="section-7.3-3">The request does not include the unique user identifier: the issuer, which knows the user's account, puts it in the HVT, and the browser and the verifier check it against resolution (<a href="#hvt-verification" class="auto internal xref">Section 8.3</a>).<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.3-4">Example:<a href="#section-7.3-4" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-7.3-5">
 <pre>POST /hvp/issuance HTTP/1.1
 Host: accounts.issuer.example
+Origin: null
 Cookie: session=...
 Content-Type: application/json
-Sec-Fetch-Dest: handle-verification
+Sec-Fetch-Dest: webidentity
 Content-Digest: \
     sha-256=:...:
 Signature-Input: sig=("@method" "@authority" "@path" \
@@ -2081,29 +2106,38 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"handle":"samuelgoto.bsky.social",
- "sub":"did:plc:bftbdgcbe4zclvpkboe4hleq"}
-</pre><a href="#section-7.3-4" class="pilcrow">¶</a>
+{"format":"hvt+jwt","account_id":"@samuelgoto.bsky.social"}
+</pre><a href="#section-7.3-5" class="pilcrow">¶</a>
 </div>
-<p id="section-7.3-5">On receipt of an HVT request, the issuer:<a href="#section-7.3-5" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="compact type-1" id="section-7.3-6">
-<li id="section-7.3-6.1">Verifies the request headers, the HTTP Message Signature, and the <code>Content-Digest</code>, as in the request verification of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, with <code>handle-verification</code> in place of <code>email-verification</code> as the expected <code>Sec-Fetch-Dest</code>.<a href="#section-7.3-6.1" class="pilcrow">¶</a>
+<p id="section-7.3-6">On receipt of an HVT request, the issuer:<a href="#section-7.3-6" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="compact type-1" id="section-7.3-7">
+<li id="section-7.3-7.1">Verifies the request headers, the HTTP Message Signature, and the <code>Content-Digest</code>, as in the request verification of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>, with <code>webidentity</code> in place of <code>email-verification</code> as the expected <code>Sec-Fetch-Dest</code>.<a href="#section-7.3-7.1" class="pilcrow">¶</a>
 </li>
-          <li id="section-7.3-6.2">Verifies that <code>handle</code> is a handle of a handle type that the issuer supports (<a href="#handles" class="auto internal xref">Section 4</a>), in normalized form, and that <code>sub</code> is a valid unique user identifier for that handle type: for a domain handle, a syntactically valid <code>did:plc</code> or <code>did:web</code> DID. If it does not, the issuer returns an <code>invalid_request</code> error (<a href="#errors" class="auto internal xref">Section 7.3.1</a>).<a href="#section-7.3-6.2" class="pilcrow">¶</a>
+          <li id="section-7.3-7.2">Parses <code>account_id</code> as a handle (<a href="#parsing" class="auto internal xref">Section 4.2</a>), and verifies that it is a handle of a handle type that the issuer supports (<a href="#handles" class="auto internal xref">Section 4</a>), that <code>format</code> is the token type of that handle type (for a domain handle, <code>hvt+jwt</code>), and that <code>format</code> is in the <code>formats</code> of its metadata. If it is not, the issuer returns an <code>invalid_request</code> error (<a href="#errors" class="auto internal xref">Section 7.3.1</a>).<a href="#section-7.3-7.2" class="pilcrow">¶</a>
 </li>
-          <li id="section-7.3-6.3">Checks that the cookies represent a signed-in user who controls <code>handle</code>, and whose account is <code>sub</code>. If they do not, the issuer returns an <code>authentication_required</code> error.<a href="#section-7.3-6.3" class="pilcrow">¶</a>
+          <li id="section-7.3-7.3">Checks that the cookies represent a signed-in user who controls the handle. If they do not, the issuer returns an <code>authentication_required</code> error.<a href="#section-7.3-7.3" class="pilcrow">¶</a>
 </li>
-          <li id="section-7.3-6.4">SHOULD resolve <code>handle</code> (<a href="#resolution" class="auto internal xref">Section 5</a>) and check that it is the authorized issuer and that resolution yields <code>sub</code>. An HVT from an issuer that is not authorized is rejected by the verifier anyway, so this check is not needed for security, but it avoids issuing HVTs that will fail.<a href="#section-7.3-6.4" class="pilcrow">¶</a>
+          <li id="section-7.3-7.4">SHOULD resolve the handle (<a href="#resolution" class="auto internal xref">Section 5</a>) and check that it is the authorized issuer and that resolution yields the unique user identifier of the user's account. An HVT from an issuer that is not authorized is rejected by the verifier anyway, so this check is not needed for security, but it avoids issuing HVTs that will fail.<a href="#section-7.3-7.4" class="pilcrow">¶</a>
 </li>
-          <li id="section-7.3-6.5">Creates an HVT (<a href="#hvt-creation" class="auto internal xref">Section 8.2</a>) and returns it as the value of <code>issuance_token</code> in an <code>application/json</code> response, as in <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-7.3-6.5" class="pilcrow">¶</a>
+          <li id="section-7.3-7.5">Creates an HVT (<a href="#hvt-creation" class="auto internal xref">Section 8.2</a>) whose <code>handle</code> is the handle in normalized form, and whose <code>sub</code> is the unique user identifier of the user's account (for a domain handle, its DID), and returns it as the value of <code>token</code> in an <code>application/json</code> response, as in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>):<a href="#section-7.3-7.5" class="pilcrow">¶</a>
 </li>
         </ol>
+<div class="lang-http sourcecode" id="section-7.3-8">
+<pre>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"token":"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoi...~"}
+</pre><a href="#section-7.3-8" class="pilcrow">¶</a>
+</div>
 <div id="errors">
 <section id="section-7.3.1">
           <h4 id="name-error-responses">
 <a href="#section-7.3.1" class="section-number selfRef">7.3.1. </a><a href="#name-error-responses" class="section-name selfRef">Error Responses</a>
           </h4>
-<p id="section-7.3.1-1">The issuer returns the error responses of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> (<code>invalid_request</code>, <code>invalid_signature</code>, <code>authentication_required</code>, and server errors), with the <code>handle</code> member in place of the <code>email</code> member.<a href="#section-7.3.1-1" class="pilcrow">¶</a></p>
+<p id="section-7.3.1-1">The issuer returns the error responses of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> (<code>invalid_request</code>, <code>invalid_signature</code>, <code>authentication_required</code>, and server errors), with the <code>account_id</code> member in place of the <code>email</code> member.<a href="#section-7.3.1-1" class="pilcrow">¶</a></p>
+<blockquote id="section-7.3.1-2">
+            <p id="section-7.3.1-2.1">Open Issue: The response of the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) is FedCM's identity assertion response, which has a <code>token</code> member, and can instead have a <code>continue_on</code> member, to show the issuer's own UI first, or an <code>error</code> member, while the response of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> has an <code>issuance_token</code> member and EVP's error codes. The Delegation API has an open issue on whether to adopt EVP's response, so that an issuer that supports both returns the same responses. HVP follows the outcome.<a href="#section-7.3.1-2.1" class="pilcrow">¶</a></p>
+</blockquote>
 </section>
 </div>
 </section>
@@ -2134,7 +2168,7 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
               <code>kid</code> (REQUIRED): The identifier of the signing key in the issuer's JWKS.<a href="#section-8.1.1-1.2" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-8.1.1-1.3">
-              <code>typ</code> (REQUIRED): <code>hvt+jwt</code>.<a href="#section-8.1.1-1.3" class="pilcrow">¶</a>
+              <code>typ</code> (REQUIRED): The token type of the handle type of the <code>handle</code> claim (<a href="#handles" class="auto internal xref">Section 4</a>): for a domain handle, <code>hvt+jwt</code>.<a href="#section-8.1.1-1.3" class="pilcrow">¶</a>
 </li>
           </ul>
 </section>
@@ -2155,10 +2189,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
               <code>cnf</code> (REQUIRED): A confirmation claim (<span>[<a href="#RFC7800" class="cite xref">RFC7800</a>]</span>) containing the browser's public key as a <code>jwk</code>, reproduced from the <code>Signature-Key</code> header of the HVT request with the same members, including its <code>alg</code>.<a href="#section-8.1.2-1.3" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-8.1.2-1.4">
-              <code>handle</code> (REQUIRED): The handle that the user controls, byte-for-byte as it appeared in the HVT request.<a href="#section-8.1.2-1.4" class="pilcrow">¶</a>
+              <code>handle</code> (REQUIRED): The handle that the user controls, in normalized form (<a href="#normalization" class="auto internal xref">Section 4.1</a>): the result of parsing the <code>account_id</code> of the HVT request (<a href="#parsing" class="auto internal xref">Section 4.2</a>).<a href="#section-8.1.2-1.4" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-8.1.2-1.5">
-              <code>sub</code> (REQUIRED): The unique user identifier that the handle resolves to (<a href="#resolution" class="auto internal xref">Section 5</a>), byte-for-byte as it appeared in the <code>sub</code> member of the HVT request.<a href="#section-8.1.2-1.5" class="pilcrow">¶</a>
+              <code>sub</code> (REQUIRED): The unique user identifier of the user's account, which the handle resolves to (<a href="#resolution" class="auto internal xref">Section 5</a>): for a domain handle, its DID. The issuer fills it in from the account: it is not in the HVT request.<a href="#section-8.1.2-1.5" class="pilcrow">¶</a>
 </li>
           </ul>
 <p id="section-8.1.2-2">Example:<a href="#section-8.1.2-2" class="pilcrow">¶</a></p>
@@ -2218,9 +2252,9 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <ol start="1" type="1" class="compact type-1" id="section-8.3-2">
 <li id="section-8.3-2.1">Parse the HVT into its header, payload, and signature.<a href="#section-8.3-2.1" class="pilcrow">¶</a>
 </li>
-          <li id="section-8.3-2.2">Verify that <code>typ</code> is <code>hvt+jwt</code>, and validate <code>alg</code> and <code>kid</code> as for the EVT in <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-8.3-2.2" class="pilcrow">¶</a>
+          <li id="section-8.3-2.2">Verify that <code>typ</code> is the token type of a handle type that the verifier supports (<a href="#handles" class="auto internal xref">Section 4</a>), such as <code>hvt+jwt</code> for domain handles, and validate <code>alg</code> and <code>kid</code> as for the EVT in <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-8.3-2.2" class="pilcrow">¶</a>
 </li>
-          <li id="section-8.3-2.3">Extract the <code>iss</code>, <code>iat</code>, <code>cnf</code>, <code>handle</code>, and <code>sub</code> claims. Verify that <code>handle</code> is a handle of a handle type that the verifier supports (<a href="#handles" class="auto internal xref">Section 4</a>), in normalized form.<a href="#section-8.3-2.3" class="pilcrow">¶</a>
+          <li id="section-8.3-2.3">Extract the <code>iss</code>, <code>iat</code>, <code>cnf</code>, <code>handle</code>, and <code>sub</code> claims. Verify that <code>handle</code> is a handle of that handle type, in normalized form.<a href="#section-8.3-2.3" class="pilcrow">¶</a>
 </li>
           <li id="section-8.3-2.4">
             <p id="section-8.3-2.4.1">Resolve <code>handle</code> (<a href="#resolution" class="auto internal xref">Section 5</a>), and verify that:<a href="#section-8.3-2.4.1" class="pilcrow">¶</a></p>
@@ -2239,7 +2273,7 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
           <li id="section-8.3-2.7">Verify that <code>iat</code> is within an acceptable time window.<a href="#section-8.3-2.7" class="pilcrow">¶</a>
 </li>
         </ol>
-<p id="section-8.3-3">The browser additionally verifies that <code>handle</code> and <code>sub</code> are byte-for-byte identical to the handle and unique user identifier it requested, and that <code>cnf.jwk</code> matches the public key it generated. The browser MAY reuse the results of the resolution it performed before the HVT request for step 4.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
+<p id="section-8.3-3">The browser additionally verifies that <code>handle</code> is byte-for-byte identical to the normalized form of the handle it requested, and that <code>cnf.jwk</code> matches the public key it generated. Because the HVT request does not include the unique user identifier, step 4 is what checks the <code>sub</code> that the issuer filled in. A browser that resolved the handle before the HVT request (<a href="#protocol-flow" class="auto internal xref">Section 3</a>) MAY reuse the results of that resolution for step 4; a browser that sent the HVT request for an account that the issuer returned, before resolving its handle, resolves it in step 4.<a href="#section-8.3-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2360,7 +2394,7 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
         <h3 id="name-token-confusion">
 <a href="#section-12.4" class="section-number selfRef">12.4. </a><a href="#name-token-confusion" class="section-name selfRef">Token Confusion</a>
         </h3>
-<p id="section-12.4-1">The <code>typ</code> of the HVT (<code>hvt+jwt</code>) is distinct from that of the EVT (<code>evt+jwt</code>), so an HVT cannot be presented as an EVT or the other way around.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
+<p id="section-12.4-1">The <code>typ</code> of an HVT is the token type of its handle type: <code>hvt+jwt</code> for domain handles, and, for example, <code>uvt+jwt</code> for URL handles (<span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span>) and <code>usvt+jwt</code> for username handles (<span>[<a href="#USERNAME-HANDLES" class="cite xref">USERNAME-HANDLES</a>]</span>). These are distinct from each other, from that of the EVT (<code>evt+jwt</code>), and from the formats of the Delegation API, such as <code>userinfo+jwt</code> (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), so an HVT cannot be presented as an EVT, or as an HVT of another handle type, or the other way around.<a href="#section-12.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="domain-security">
@@ -2447,26 +2481,15 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
             </ul>
 </li>
           <li class="normal" id="section-13.1-2.2">
-            <p id="section-13.1-2.2.1">URI suffix: <code>handle-verification</code><a href="#section-13.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-13.1-2.2.1">URI suffix: <code>atproto-did</code><a href="#section-13.1-2.2.1" class="pilcrow">¶</a></p>
 <ul class="compact normal">
 <li class="compact normal" id="section-13.1-2.2.2.1">Change controller: IETF<a href="#section-13.1-2.2.2.1" class="pilcrow">¶</a>
 </li>
-              <li class="compact normal" id="section-13.1-2.2.2.2">Reference: <a href="#issuer-metadata" class="auto internal xref">Section 7.2</a> of this document<a href="#section-13.1-2.2.2.2" class="pilcrow">¶</a>
+              <li class="compact normal" id="section-13.1-2.2.2.2">Reference: <a href="#atproto-compat" class="auto internal xref">Section 6.4.1</a> of this document<a href="#section-13.1-2.2.2.2" class="pilcrow">¶</a>
 </li>
               <li class="compact normal" id="section-13.1-2.2.2.3">Status: permanent<a href="#section-13.1-2.2.2.3" class="pilcrow">¶</a>
 </li>
-            </ul>
-</li>
-          <li class="normal" id="section-13.1-2.3">
-            <p id="section-13.1-2.3.1">URI suffix: <code>atproto-did</code><a href="#section-13.1-2.3.1" class="pilcrow">¶</a></p>
-<ul class="compact normal">
-<li class="compact normal" id="section-13.1-2.3.2.1">Change controller: IETF<a href="#section-13.1-2.3.2.1" class="pilcrow">¶</a>
-</li>
-              <li class="compact normal" id="section-13.1-2.3.2.2">Reference: <a href="#atproto-compat" class="auto internal xref">Section 6.4.1</a> of this document<a href="#section-13.1-2.3.2.2" class="pilcrow">¶</a>
-</li>
-              <li class="compact normal" id="section-13.1-2.3.2.3">Status: permanent<a href="#section-13.1-2.3.2.3" class="pilcrow">¶</a>
-</li>
-              <li class="compact normal" id="section-13.1-2.3.2.4">Related information: Originally defined by the AT Protocol (<span>[<a href="#ATPROTO-HANDLE" class="cite xref">ATPROTO-HANDLE</a>]</span>).<a href="#section-13.1-2.3.2.4" class="pilcrow">¶</a>
+              <li class="compact normal" id="section-13.1-2.2.2.4">Related information: Originally defined by the AT Protocol (<span>[<a href="#ATPROTO-HANDLE" class="cite xref">ATPROTO-HANDLE</a>]</span>).<a href="#section-13.1-2.2.2.4" class="pilcrow">¶</a>
 </li>
             </ul>
 </li>
@@ -2529,7 +2552,7 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
         <h3 id="name-media-types">
 <a href="#section-13.4" class="section-number selfRef">13.4. </a><a href="#name-media-types" class="section-name selfRef">Media Types</a>
         </h3>
-<p id="section-13.4-1">This document registers the <code>application/hvt+jwt</code> media type in the "Media Types" registry (<span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>), for the <code>typ</code> header of the HVT.<a href="#section-13.4-1" class="pilcrow">¶</a></p>
+<p id="section-13.4-1">This document registers the <code>application/hvt+jwt</code> media type in the "Media Types" registry (<span>[<a href="#RFC6838" class="cite xref">RFC6838</a>]</span>), for the <code>typ</code> header of the HVT of domain handles.<a href="#section-13.4-1" class="pilcrow">¶</a></p>
 <blockquote id="section-13.4-2">
           <p id="section-13.4-2.1">Open Issue: Complete the media type registration template.<a href="#section-13.4-2.1" class="pilcrow">¶</a></p>
 </blockquote>
@@ -2635,11 +2658,26 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <a href="#section-16" class="section-number selfRef">16. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
 <p id="section-16-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-16-1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-16-2.1">
+<ul class="normal">
+<li class="normal" id="section-16-2.1">
           <p id="section-16-2.1.1">draft-goto-handle-verification-00<a href="#section-16-2.1.1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-16-2.1.2.1">Initial draft, defining the protocol and the domain handle type, which covers domain handles in the AT Protocol and ActivityPub. URL handles and username handles are defined as handle types by companion documents, <span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span> and <span>[<a href="#USERNAME-HANDLES" class="cite xref">USERNAME-HANDLES</a>]</span>.<a href="#section-16-2.1.2.1" class="pilcrow">¶</a>
+<ul class="compact normal">
+<li class="compact normal" id="section-16-2.1.2.1">Initial draft, defining the protocol and the domain handle type, which covers domain handles in the AT Protocol and ActivityPub. URL handles and username handles are defined as handle types by companion documents, <span>[<a href="#URL-HANDLES" class="cite xref">URL-HANDLES</a>]</span> and <span>[<a href="#USERNAME-HANDLES" class="cite xref">USERNAME-HANDLES</a>]</span>.<a href="#section-16-2.1.2.1" class="pilcrow">¶</a>
+</li>
+          </ul>
+</li>
+        <li class="normal" id="section-16-2.2">
+          <p id="section-16-2.2.1">draft-goto-handle-verification-01<a href="#section-16-2.2.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-16-2.2.2.1">Aligned with the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) and the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>).<a href="#section-16-2.2.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-16-2.2.2.2">Moved the issuer metadata to the FedCM well-known file, <code>/.well-known/web-identity</code>, of the issuer's origin, renamed <code>issuance_endpoint</code> to <code>vc_issuance_endpoint</code>, added the <code>formats</code> member, and removed the <code>handle-verification</code> well-known URI.<a href="#section-16-2.2.2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-16-2.2.2.3">Made the HVT request the issuance request of the Delegation API, with the body <code>{"format", "account_id"}</code> and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>. The request no longer includes the unique user identifier: the issuer puts it in the HVT, and the browser checks it against resolution. The response has a <code>token</code> member, as in the Delegation API.<a href="#section-16-2.2.2.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-16-2.2.2.4">Each handle type now defines its token type, which is also its format name in browser APIs: <code>hvt+jwt</code> for domain handles.<a href="#section-16-2.2.2.4" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-16-2.2.2.5">Noted that a browser API can send the HVT request for an account that the issuer returned, and resolve the handle when it verifies the HVT.<a href="#section-16-2.2.2.5" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2658,6 +2696,10 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <dt id="CID-1.0">[CID-1.0]</dt>
         <dd>
 <span class="refAuthor">W3C</span>, <span class="refTitle">"Controlled Identifiers v1.0"</span>, <span class="refContent">W3C Recommendation</span>, <time datetime="2025-05" class="refDate">May 2025</time>, <span>&lt;<a href="https://www.w3.org/TR/cid-1.0/">https://www.w3.org/TR/cid-1.0/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="DELEGATION">[DELEGATION]</dt>
+        <dd>
+<span class="refAuthor">W3C Federated Identity Community Group</span>, <span class="refTitle">"Delegation-oriented FedCM"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://w3c-fedid.github.io/delegation/">https://w3c-fedid.github.io/delegation/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="EVP">[EVP]</dt>
         <dd>
@@ -2866,19 +2908,25 @@ Issuer:        https://bsky.social
 </div>
 <div id="idp-registration">
 <section id="appendix-B">
-      <h2 id="name-relationship-to-idp-registr">
-<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-relationship-to-idp-registr" class="section-name selfRef">Relationship to IdP Registration</a>
+      <h2 id="name-relationship-to-delegation-">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-relationship-to-delegation-" class="section-name selfRef">Relationship to Delegation and IdP Registration</a>
       </h2>
 <p id="appendix-B-1"><em>This section is non-normative.</em><a href="#appendix-B-1" class="pilcrow">¶</a></p>
-<p id="appendix-B-2">The W3C IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>) extends FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) so that a verifier can request any issuer in an open federation, and the browser keeps a registry of the user's handles. It relates to HVP the way the Email Verification API (<span>[<a href="#EMAIL-VERIFICATION-API" class="cite xref">EMAIL-VERIFICATION-API</a>]</span>) relates to EVP: the browser API decides which handles to offer, lets the user register and select them, and delivers the HVT+KB to the verifier, while HVP defines what a handle is, how it is resolved, and how the HVT is issued and the HVT+KB is verified. In particular:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
+<p id="appendix-B-2">The Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) extends FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) so that the browser obtains a key-bound token from an issuer, in one of several <em>formats</em>, without revealing the verifier to the issuer. The W3C IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>) extends it so that a verifier can request any issuer in an open federation, and the browser keeps a registry of the user's issuers. Together, they relate to HVP the way the Email Verification API (<span>[<a href="#EMAIL-VERIFICATION-API" class="cite xref">EMAIL-VERIFICATION-API</a>]</span>) relates to EVP: the browser API decides which handles to offer, lets the user register and select them, and delivers the HVT+KB to the verifier, while HVP defines what a handle is, how it is resolved, and how the HVT is issued and the HVT+KB is verified. In particular:<a href="#appendix-B-2" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="appendix-B-3.1">The IdP Registration API parses and resolves handles as described in <a href="#handles" class="auto internal xref">Section 4</a> and <a href="#resolution" class="auto internal xref">Section 5</a>, and treats the authorized issuer of a handle as its identity provider.<a href="#appendix-B-3.1" class="pilcrow">¶</a>
+<li class="compact" id="appendix-B-3.1">The IdP Registration API defines the <code>hvt+jwt</code> format of the Delegation API, whose token is the HVT of domain handles (<a href="#hvt" class="auto internal xref">Section 8</a>). The format name is the token type of domain handles (<a href="#handles" class="auto internal xref">Section 4</a>), and is listed in the <code>formats</code> member of the issuer metadata (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>).<a href="#appendix-B-3.1" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="appendix-B-3.2">It fetches the issuer metadata (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>) of the authorized issuer, and reads the <code>accounts_endpoint</code> and <code>login_url</code> that the browser needs to show the user's accounts and let the user sign in from FedCM's well-known file, <code>/.well-known/web-identity</code>, on the issuer's site.<a href="#appendix-B-3.2" class="pilcrow">¶</a>
+        <li class="compact" id="appendix-B-3.2">Issuers are registered by their origin, which is their issuer identifier (<a href="#issuer-identifier" class="auto internal xref">Section 7.1</a>), and the browser reads their issuer metadata from the origin's <code>/.well-known/web-identity</code> file (<a href="#issuer-metadata" class="auto internal xref">Section 7.2</a>), together with the <code>accounts_endpoint</code>, <code>login_url</code>, and <code>branding</code> that it needs to show the user's accounts and let the user sign in.<a href="#appendix-B-3.2" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="appendix-B-3.3">A verifier asks for handles by federation, such as <code>https://atproto.com</code>. The browser offers the handles whose issuers list that federation in the <code>federations</code> member of their issuer metadata.<a href="#appendix-B-3.3" class="pilcrow">¶</a>
+        <li class="compact" id="appendix-B-3.3">The accounts that the accounts endpoint returns carry a <code>handle</code> member, with the account's handle as it is displayed, with a leading <code>@</code>, such as <code>@alice.example</code>.<a href="#appendix-B-3.3" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="appendix-B-3.4">When the user selects an account, the browser obtains an HVT from the issuer with an HVT request (<a href="#token-request-details" class="auto internal xref">Section 7.3</a>), rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer, creates the KB-JWT (<a href="#kb" class="auto internal xref">Section 9</a>), and delivers the HVT+KB to the verifier, which verifies it as described in <a href="#verification" class="auto internal xref">Section 10</a>.<a href="#appendix-B-3.4" class="pilcrow">¶</a>
+        <li class="compact" id="appendix-B-3.4">When the user types a handle, the browser parses and resolves it as described in <a href="#parsing" class="auto internal xref">Section 4.2</a> and <a href="#resolution" class="auto internal xref">Section 5</a>, and treats its authorized issuer as the issuer to register and to ask.<a href="#appendix-B-3.4" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-B-3.5">A verifier asks for handles by federation, such as <code>https://atproto.com</code>. The browser offers the handles whose issuers list that federation in the <code>federations</code> member of their issuer metadata.<a href="#appendix-B-3.5" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-B-3.6">When the user selects an account, or types a handle, the browser obtains an HVT from the issuer with the issuance request of the Delegation API, which is the HVT request (<a href="#token-request-details" class="auto internal xref">Section 7.3</a>), with the body <code>{"format": "hvt+jwt", "account_id": "@alice.example"}</code>, rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer. The issuer fills in <code>sub</code>.<a href="#appendix-B-3.6" class="pilcrow">¶</a>
+</li>
+        <li class="compact" id="appendix-B-3.7">When the user selected an account, the browser resolves its handle after issuance, when it verifies the HVT (<a href="#hvt-verification" class="auto internal xref">Section 8.3</a>), as its format's authority check. It then creates the KB-JWT (<a href="#kb" class="auto internal xref">Section 9</a>), and delivers the HVT+KB to the verifier, which verifies it as described in <a href="#verification" class="auto internal xref">Section 10</a>.<a href="#appendix-B-3.7" class="pilcrow">¶</a>
 </li>
       </ul>
 </section>
@@ -2906,13 +2954,6 @@ Issuer:        https://bsky.social
 </address>
 </section>
 </div>
-<script>const toc = document.getElementById("toc");
-toc.querySelector("h2").addEventListener("click", e => {
-  toc.classList.toggle("active");
-});
-toc.querySelector("nav").addEventListener("click", e => {
-  toc.classList.remove("active");
-});
-</script>
+
 </body>
 </html>

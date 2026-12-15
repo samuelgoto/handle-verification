@@ -1062,7 +1062,7 @@ toc.querySelector("nav").addEventListener("click", e => {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Goto</td>
-<td class="center">Expires 17 June 2027</td>
+<td class="center">Expires 18 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1075,12 +1075,12 @@ toc.querySelector("nav").addEventListener("click", e => {
 <dd class="internet-draft">draft-goto-handle-verification-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-14" class="published">14 December 2026</time>
+<time datetime="2026-12-15" class="published">15 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-18">18 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1122,7 +1122,7 @@ toc.querySelector("nav").addEventListener("click", e => {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 18 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1638,7 +1638,7 @@ toc.querySelector("nav").addEventListener("click", e => {
         <h3 id="name-hvt-issuance">
 <a href="#section-3.5" class="section-number selfRef">3.5. </a><a href="#name-hvt-issuance" class="section-name selfRef">HVT Issuance</a>
         </h3>
-<p id="section-3.5-1">The issuer verifies the request, checks that the browser's cookies represent a signed-in user who controls the handle, and returns an HVT (<a href="#hvt" class="auto internal xref">Section 8</a>), in which it puts the unique user identifier of the user's account, as the value of <code>token</code> in an <code>application/json</code> response, as in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>).<a href="#section-3.5-1" class="pilcrow">¶</a></p>
+<p id="section-3.5-1">The issuer verifies the request, checks that the browser's cookies represent a signed-in user who controls the handle, and returns an HVT (<a href="#hvt" class="auto internal xref">Section 8</a>), in which it puts the unique user identifier of the user's account, as the value of <code>issuance_token</code> in an <code>application/json</code> response, as in <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span> and <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-3.5-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="kb-creation">
@@ -2119,14 +2119,14 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 </li>
           <li id="section-7.3-7.4">SHOULD resolve the handle (<a href="#resolution" class="auto internal xref">Section 5</a>) and check that it is the authorized issuer and that resolution yields the unique user identifier of the user's account. An HVT from an issuer that is not authorized is rejected by the verifier anyway, so this check is not needed for security, but it avoids issuing HVTs that will fail.<a href="#section-7.3-7.4" class="pilcrow">¶</a>
 </li>
-          <li id="section-7.3-7.5">Creates an HVT (<a href="#hvt-creation" class="auto internal xref">Section 8.2</a>) whose <code>handle</code> is the handle in normalized form, and whose <code>sub</code> is the unique user identifier of the user's account (for a domain handle, its DID), and returns it as the value of <code>token</code> in an <code>application/json</code> response, as in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>):<a href="#section-7.3-7.5" class="pilcrow">¶</a>
+          <li id="section-7.3-7.5">Creates an HVT (<a href="#hvt-creation" class="auto internal xref">Section 8.2</a>) whose <code>handle</code> is the handle in normalized form, and whose <code>sub</code> is the unique user identifier of the user's account (for a domain handle, its DID), and returns it as the value of <code>issuance_token</code> in an <code>application/json</code> response, as in <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span> and <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>:<a href="#section-7.3-7.5" class="pilcrow">¶</a>
 </li>
         </ol>
 <div class="lang-http sourcecode" id="section-7.3-8">
 <pre>HTTP/1.1 200 OK
 Content-Type: application/json
 
-{"token":"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoi...~"}
+{"issuance_token":"eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoi...~"}
 </pre><a href="#section-7.3-8" class="pilcrow">¶</a>
 </div>
 <div id="errors">
@@ -2135,9 +2135,7 @@ Content-Type: application/json
 <a href="#section-7.3.1" class="section-number selfRef">7.3.1. </a><a href="#name-error-responses" class="section-name selfRef">Error Responses</a>
           </h4>
 <p id="section-7.3.1-1">The issuer returns the error responses of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> (<code>invalid_request</code>, <code>invalid_signature</code>, <code>authentication_required</code>, and server errors), with the <code>account_id</code> member in place of the <code>email</code> member.<a href="#section-7.3.1-1" class="pilcrow">¶</a></p>
-<blockquote id="section-7.3.1-2">
-            <p id="section-7.3.1-2.1">Open Issue: The response of <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span> reuses FedCM's identity assertion response, which has a <code>token</code> member, and can instead have a <code>continue_on</code> member, to show the issuer's own UI first, or an <code>error</code> member, while the response of <span>[<a href="#EVP" class="cite xref">EVP</a>]</span> has an <code>issuance_token</code> member and EVP's error codes. <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span> has an open issue on whether to adopt EVP's response, so that an issuer that supports both returns the same responses. HVP follows the outcome.<a href="#section-7.3.1-2.1" class="pilcrow">¶</a></p>
-</blockquote>
+<p id="section-7.3.1-2">A browser API built on FedCM, such as the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>), can also let the issuer respond with a <code>continue_on</code> member instead, to show its own UI first.<a href="#section-7.3.1-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2673,7 +2671,7 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-16-2.2.2.2">Moved the issuer metadata to the FedCM well-known file, <code>/.well-known/web-identity</code>, of the issuer's origin, renamed <code>issuance_endpoint</code> to <code>vc_issuance_endpoint</code>, added the <code>formats</code> member, and removed the <code>handle-verification</code> well-known URI.<a href="#section-16-2.2.2.2" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-16-2.2.2.3">Made the HVT a token type of User Info Verifiable Credentials (<span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span>), and the HVT request its issuance request, with the body <code>{"format", "account_id"}</code> and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>. The request no longer includes the unique user identifier: the issuer puts it in the HVT, and the browser checks it against resolution. The response has a <code>token</code> member, as in <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span>.<a href="#section-16-2.2.2.3" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-16-2.2.2.3">Made the HVT a token type of User Info Verifiable Credentials (<span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span>), and the HVT request its issuance request, with the body <code>{"format", "account_id"}</code> and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>. The request no longer includes the unique user identifier: the issuer puts it in the HVT, and the browser checks it against resolution. The response has an <code>issuance_token</code> member, as in <span>[<a href="#USERINFO-VC" class="cite xref">USERINFO-VC</a>]</span> and <span>[<a href="#EVP" class="cite xref">EVP</a>]</span>.<a href="#section-16-2.2.2.3" class="pilcrow">¶</a>
 </li>
             <li class="compact normal" id="section-16-2.2.2.4">Each handle type now defines its token type, which is also its format name in browser APIs: <code>hvt+jwt</code> for domain handles.<a href="#section-16-2.2.2.4" class="pilcrow">¶</a>
 </li>

@@ -237,7 +237,7 @@ The protocol flow is the flow of [@!HVP], with the following particulars:
 - The handle is a URL handle ((#url-handles)).
 - The browser and the verifier resolve the handle as described in (#resolution), by fetching it, rather than through a DID.
 - The token is a URL Verification Token (UVT), whose `typ`, and `format` in the HVT request, is `uvt+jwt` ((#issuance)).
-- The `account_id` of the HVT request, and the `handle` and `sub` of the UVT, are all the unique user identifier ((#issuance)).
+- The `handle` and `sub` of the UVT are both the unique user identifier ((#issuance)). The `account_id` of the HVT request is the account identifier, as in [@!HVP].
 
 ```
 Step                       Verifier     Browser              Issuer
@@ -370,12 +370,12 @@ Issuance and verification are those of [@!HVP], for which a URL handle is a hand
 
 The HVT of a URL handle is a *URL Verification Token* (UVT): an HVT whose `typ` is `uvt+jwt`. `uvt+jwt` is also the `format` of the HVT request for a URL handle, and the name of the format in browser APIs, and an issuer that issues UVTs lists it in the `formats` of its issuer metadata, which it serves in its `/.well-known/web-identity` file, as [@!HVP] describes for every handle type. In a browser API that supports URL handles, such as an extension of the IdP Registration API ([@?IDP-REGISTRATION]), the accounts that an issuer returns carry their URL handle in their `handle` member, as is, without a leading `@`.
 
-Because resolution replaces a URL handle with its unique user identifier, the `account_id` of the HVT request, and the `handle` and `sub` claims of the UVT, are all the unique user identifier. An issuer MUST return an `invalid_request` error for an HVT request for a URL handle whose `account_id`, once normalized ((#normalization)), is not the unique user identifier of the user's account, and a browser or verifier MUST reject a UVT whose `handle` and `sub` claims differ. An issuer therefore gives the accounts that it returns to a browser API their unique user identifier as their `handle`, so that the browser can send the HVT request for an account before resolving its handle.
+Because resolution replaces a URL handle with its unique user identifier, the `handle` and `sub` claims of the UVT are both the unique user identifier of the account that the `account_id` of the HVT request identifies, and a browser or verifier MUST reject a UVT whose `handle` and `sub` claims differ. As in [@!HVP], the `account_id` is the account identifier, for example the `id` of a FedCM account, rather than the URL handle. An issuer gives the accounts that it returns to a browser API their unique user identifier as their `handle`, so that the browser expects the `handle` claim that the issuer fills in.
 
 For example, the body of the HVT request for an ActivityPub actor is:
 
 ```json
-{"format":"uvt+jwt","account_id":"https://social.example/users/alice"}
+{"format":"uvt+jwt","account_id":"1234"}
 ```
 
 and the payload of the resulting UVT, whose `typ` is `uvt+jwt`, is:
@@ -492,7 +492,7 @@ There are no implementations of this document yet.
 
 - draft-goto-url-handle-verification-01
   - Defined the URL Verification Token (UVT), the HVT of URL handles, with the token type and format `uvt+jwt`, and registered the `application/uvt+jwt` media type.
-  - Aligned with [@!HVP]: the HVT request has the body `{"format": "uvt+jwt", "account_id": ...}`, whose `account_id` is the unique user identifier, the issuer metadata is in the `/.well-known/web-identity` file, and accounts carry their URL handle in their `handle` member.
+  - Aligned with [@!HVP]: the HVT request has the body `{"format": "uvt+jwt", "account_id": ...}`, whose `account_id` is the account identifier, rather than the URL handle, the issuer metadata is in the `/.well-known/web-identity` file, and accounts carry their URL handle in their `handle` member.
 
 {backmatter}
 

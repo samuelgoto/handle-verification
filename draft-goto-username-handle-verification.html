@@ -1061,7 +1061,7 @@ toc.querySelector("nav").addEventListener("click", e => {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Goto</td>
-<td class="center">Expires 17 June 2027</td>
+<td class="center">Expires 18 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1074,12 +1074,12 @@ toc.querySelector("nav").addEventListener("click", e => {
 <dd class="internet-draft">draft-goto-username-handle-verification-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-14" class="published">14 December 2026</time>
+<time datetime="2026-12-15" class="published">15 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-17">17 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-18">18 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1121,7 +1121,7 @@ toc.querySelector("nav").addEventListener("click", e => {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 17 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 18 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1325,7 +1325,7 @@ toc.querySelector("nav").addEventListener("click", e => {
 </li>
         <li class="compact" id="section-3-2.3">The token is a Username Verification Token (USVT), whose <code>typ</code>, and <code>format</code> in the HVT request, is <code>usvt+jwt</code> (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-3-2.3" class="pilcrow">¶</a>
 </li>
-        <li class="compact" id="section-3-2.4">The <code>account_id</code> of the HVT request and the <code>handle</code> of the USVT are the username handle, and the <code>sub</code> of the USVT is the unique user identifier, an <code>https</code> URL, which the issuer fills in (<a href="#issuance" class="auto internal xref">Section 7</a>).<a href="#section-3-2.4" class="pilcrow">¶</a>
+        <li class="compact" id="section-3-2.4">The <code>handle</code> of the USVT is the username handle, and the <code>sub</code> of the USVT is the unique user identifier, an <code>https</code> URL, both of which the issuer fills in (<a href="#issuance" class="auto internal xref">Section 7</a>). The <code>account_id</code> of the HVT request is the account identifier, as in <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>.<a href="#section-3-2.4" class="pilcrow">¶</a>
 </li>
       </ul>
 <div class="alignLeft art-text artwork" id="section-3-3">
@@ -1539,9 +1539,9 @@ Content-Type: application/json
       <h2 id="name-issuance-and-verification">
 <a href="#section-7" class="section-number selfRef">7. </a><a href="#name-issuance-and-verification" class="section-name selfRef">Issuance and Verification</a>
       </h2>
-<p id="section-7-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a username handle is a handle of the username handle type, with the syntax and normalization of <a href="#username-handles" class="auto internal xref">Section 4</a>, the resolution of <a href="#resolve-user" class="auto internal xref">Section 5</a>, and the token type <code>usvt+jwt</code>. Its unique user identifier is an <code>https</code> URL, which the issuer puts in the <code>sub</code> claim of the HVT, while the <code>account_id</code> of the HVT request and the <code>handle</code> claim of the HVT are the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.<a href="#section-7-1" class="pilcrow">¶</a></p>
+<p id="section-7-1">Issuance and verification are those of <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>, for which a username handle is a handle of the username handle type, with the syntax and normalization of <a href="#username-handles" class="auto internal xref">Section 4</a>, the resolution of <a href="#resolve-user" class="auto internal xref">Section 5</a>, and the token type <code>usvt+jwt</code>. Its unique user identifier is an <code>https</code> URL, which the issuer puts in the <code>sub</code> claim of the HVT, while the <code>handle</code> claim of the HVT is the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <p id="section-7-2">The HVT of a username handle is a <em>Username Verification Token</em> (USVT): an HVT whose <code>typ</code> is <code>usvt+jwt</code>. <code>usvt+jwt</code> is also the <code>format</code> of the HVT request for a username handle, and the name of the format in browser APIs, and an issuer that issues USVTs lists it in the <code>formats</code> of its issuer metadata (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>).<a href="#section-7-2" class="pilcrow">¶</a></p>
-<p id="section-7-3">Browser support for username handles, in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) and the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), is deferred for now. A browser API that supports them would send the username handle, as it is displayed, with its leading <code>@</code>, as the <code>account_id</code> of the HVT request, and the issuer parses it as described in <a href="#parsing" class="auto internal xref">Section 4.3</a>.<a href="#section-7-3" class="pilcrow">¶</a></p>
+<p id="section-7-3">Browser support for username handles, in the Delegation API (<span>[<a href="#DELEGATION" class="cite xref">DELEGATION</a>]</span>) and the IdP Registration API (<span>[<a href="#IDP-REGISTRATION" class="cite xref">IDP-REGISTRATION</a>]</span>), is deferred for now. A browser API that supports them would send the account identifier as the <code>account_id</code> of the HVT request, as for every handle type (<span>[<a href="#HVP" class="cite xref">HVP</a>]</span>), and expect the <code>handle</code> claim to be the normalized form of the account's username handle.<a href="#section-7-3" class="pilcrow">¶</a></p>
 <blockquote id="section-7-4">
         <p id="section-7-4.1">Open Issue: The accounts of FedCM (<span>[<a href="#FEDCM" class="cite xref">FEDCM</a>]</span>) have a <code>username</code> member, which is a name that the browser displays for the account, rather than a username handle. A browser API that supports username handles would carry them in the <code>handle</code> member of the account, as for domain handles, and the term "username handle" could be confused with FedCM's <code>username</code>.<a href="#section-7-4.1" class="pilcrow">¶</a></p>
 </blockquote>
@@ -1562,7 +1562,7 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"format":"usvt+jwt","account_id":"@alice@social.example"}
+{"format":"usvt+jwt","account_id":"1234"}
 </pre><a href="#section-7-7" class="pilcrow">¶</a>
 </div>
 <p id="section-7-8">and the payload of the resulting USVT, whose <code>typ</code> is <code>usvt+jwt</code>:<a href="#section-7-8" class="pilcrow">¶</a></p>
@@ -1738,7 +1738,7 @@ Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
 <ul class="compact normal">
 <li class="compact normal" id="section-13-2.2.2.1">Defined the Username Verification Token (USVT), the HVT of username handles, with the token type and format <code>usvt+jwt</code>, and registered the <code>application/usvt+jwt</code> media type.<a href="#section-13-2.2.2.1" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-13-2.2.2.2">Aligned with <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: the HVT request has the body <code>{"format": "usvt+jwt", "account_id": ...}</code>, whose <code>account_id</code> is the username handle, and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>, and the issuer fills in <code>sub</code>.<a href="#section-13-2.2.2.2" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-13-2.2.2.2">Aligned with <span>[<a href="#HVP" class="cite xref">HVP</a>]</span>: the HVT request has the body <code>{"format": "usvt+jwt", "account_id": ...}</code>, whose <code>account_id</code> is the account identifier, rather than the username handle, and the <code>Sec-Fetch-Dest</code> <code>webidentity</code>, and the issuer fills in <code>sub</code>.<a href="#section-13-2.2.2.2" class="pilcrow">¶</a>
 </li>
             <li class="compact normal" id="section-13-2.2.2.3">Noted that browser support for username handles, and for domain handles that name other handles, is deferred, and added an open issue on the collision with FedCM's <code>username</code> member.<a href="#section-13-2.2.2.3" class="pilcrow">¶</a>
 </li>

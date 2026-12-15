@@ -253,7 +253,7 @@ The protocol flow is the flow of [@!HVP], with the following particulars:
 - The handle is a username handle ((#username-handles)), or a domain handle that names a username handle or a URL handle ((#domain-handles)).
 - The browser and the verifier resolve the handle as described in (#resolve-user): with WebFinger, and then as a URL handle ([@!URL-HANDLES]).
 - The token is a Username Verification Token (USVT), whose `typ`, and `format` in the HVT request, is `usvt+jwt` ((#issuance)).
-- The `account_id` of the HVT request and the `handle` of the USVT are the username handle, and the `sub` of the USVT is the unique user identifier, an `https` URL, which the issuer fills in ((#issuance)).
+- The `handle` of the USVT is the username handle, and the `sub` of the USVT is the unique user identifier, an `https` URL, both of which the issuer fills in ((#issuance)). The `account_id` of the HVT request is the account identifier, as in [@!HVP].
 
 ```
 Step                       Verifier     Browser              Issuer
@@ -401,11 +401,11 @@ A resolving party that implements [@!HVP] but not this document ignores the `me=
 
 # Issuance and Verification {#issuance}
 
-Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles), the resolution of (#resolve-user), and the token type `usvt+jwt`. Its unique user identifier is an `https` URL, which the issuer puts in the `sub` claim of the HVT, while the `account_id` of the HVT request and the `handle` claim of the HVT are the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.
+Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles), the resolution of (#resolve-user), and the token type `usvt+jwt`. Its unique user identifier is an `https` URL, which the issuer puts in the `sub` claim of the HVT, while the `handle` claim of the HVT is the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.
 
 The HVT of a username handle is a *Username Verification Token* (USVT): an HVT whose `typ` is `usvt+jwt`. `usvt+jwt` is also the `format` of the HVT request for a username handle, and the name of the format in browser APIs, and an issuer that issues USVTs lists it in the `formats` of its issuer metadata ([@!HVP]).
 
-Browser support for username handles, in the Delegation API ([@?DELEGATION]) and the IdP Registration API ([@?IDP-REGISTRATION]), is deferred for now. A browser API that supports them would send the username handle, as it is displayed, with its leading `@`, as the `account_id` of the HVT request, and the issuer parses it as described in (#parsing).
+Browser support for username handles, in the Delegation API ([@?DELEGATION]) and the IdP Registration API ([@?IDP-REGISTRATION]), is deferred for now. A browser API that supports them would send the account identifier as the `account_id` of the HVT request, as for every handle type ([@!HVP]), and expect the `handle` claim to be the normalized form of the account's username handle.
 
 > Open Issue: The accounts of FedCM ([@?FEDCM]) have a `username` member, which is a name that the browser displays for the account, rather than a username handle. A browser API that supports username handles would carry them in the `handle` member of the account, as for domain handles, and the term "username handle" could be confused with FedCM's `username`.
 
@@ -428,7 +428,7 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"format":"usvt+jwt","account_id":"@alice@social.example"}
+{"format":"usvt+jwt","account_id":"1234"}
 ```
 
 and the payload of the resulting USVT, whose `typ` is `usvt+jwt`:
@@ -538,7 +538,7 @@ There are no implementations of this document yet.
 
 - draft-goto-username-handle-verification-01
   - Defined the Username Verification Token (USVT), the HVT of username handles, with the token type and format `usvt+jwt`, and registered the `application/usvt+jwt` media type.
-  - Aligned with [@!HVP]: the HVT request has the body `{"format": "usvt+jwt", "account_id": ...}`, whose `account_id` is the username handle, and the `Sec-Fetch-Dest` `webidentity`, and the issuer fills in `sub`.
+  - Aligned with [@!HVP]: the HVT request has the body `{"format": "usvt+jwt", "account_id": ...}`, whose `account_id` is the account identifier, rather than the username handle, and the `Sec-Fetch-Dest` `webidentity`, and the issuer fills in `sub`.
   - Noted that browser support for username handles, and for domain handles that name other handles, is deferred, and added an open issue on the collision with FedCM's `username` member.
 
 {backmatter}

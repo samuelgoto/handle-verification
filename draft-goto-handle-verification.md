@@ -394,7 +394,7 @@ As in [@!EVP]: the verifier generates a cryptographically random nonce with at l
 
 ## Handle Resolution {#flow-resolution}
 
-The browser resolves the handle as described in (#resolution). Resolution produces the unique user identifier and the authorized issuer. The browser fetches the issuer's metadata ((#issuer-metadata)). From this point onward, the handle and the unique user identifier are never altered: the handle is sent in the HVT request, and returned in normalized form in the `handle` claim, and the issuer returns the unique user identifier of the account in the `sub` claim, which has to be byte-for-byte identical to the one that resolution produced.
+The browser resolves the handle as described in (#resolution). Resolution produces the unique user identifier and the authorized issuer. The browser fetches the issuer's metadata ((#issuer-metadata)). From this point onward, the handle and the unique user identifier are never altered: the issuer returns the handle of the account in normalized form in the `handle` claim, which has to be byte-for-byte identical to the handle that the browser expects, and the unique user identifier of the account in the `sub` claim, which has to be byte-for-byte identical to the one that resolution produced.
 
 ## HVT Request {#token-request}
 
@@ -402,11 +402,11 @@ The browser sends an HVT request to the issuer's `vc_issuance_endpoint`. The req
 
 ## HVT Issuance {#hvt-issuance}
 
-The issuer verifies the request, checks that the browser's cookies represent a signed-in user who controls the handle, and returns an HVT ((#hvt)), in which it puts the unique user identifier of the user's account, as the value of `issuance_token` in an `application/json` response, as in [@!USERINFO-VC] and [@!EVP].
+The issuer verifies the request, checks that the browser's cookies represent a signed-in user who has the account that the request identifies, and returns an HVT ((#hvt)), in which it puts the handle and the unique user identifier of that account, as the value of `issuance_token` in an `application/json` response, as in [@!USERINFO-VC] and [@!EVP].
 
 ## KB Creation {#kb-creation}
 
-The browser verifies the HVT ((#hvt-verification)), additionally confirming that the `handle` claim is byte-for-byte identical to the normalized form of the handle it requested, that the `sub` claim is byte-for-byte identical to the unique user identifier that resolution of the handle produces, and that the `cnf.jwk` claim matches the public key it generated. It then creates a KB-JWT and combines it with the HVT as described in (#kb).
+The browser verifies the HVT ((#hvt-verification)), additionally confirming that the `handle` claim is byte-for-byte identical to the normalized form of the handle it expects (the handle of the account that the user selected, or the handle that the user typed), that the `sub` claim is byte-for-byte identical to the unique user identifier that resolution of the handle produces, and that the `cnf.jwk` claim matches the public key it generated. It then creates a KB-JWT and combines it with the HVT as described in (#kb).
 
 ## HVT+KB Presentation {#token-presentation}
 
@@ -672,10 +672,10 @@ The HVT request is the issuance request of [@!USERINFO-VC], that is, a request t
 - The request is a `POST` request with the user's cookies, an opaque `Origin`, and no referrer, as in the Delegation API.
 - The request body is a JSON object with the following members, and nothing else:
   - `format` (REQUIRED): The token type of the handle's handle type ((#handles)): for a domain handle, `hvt+jwt`.
-  - `account_id` (REQUIRED): The handle that the user selected. A browser MAY send it as it is displayed, for example with a leading `@`, as the Delegation API ([@?DELEGATION]) does; the issuer parses it as described in (#parsing).
+  - `account_id` (REQUIRED): The account identifier of [@!USERINFO-VC]: the identifier, at the issuer, of the user's account whose handle the HVT is for, which the browser API obtains from the issuer, for example the `id` of a FedCM account ([@?FEDCM]), as the Delegation API ([@?DELEGATION]) sends it. It is not the handle.
 - The `Sec-Fetch-Dest` header has the value `webidentity`, as in the Delegation API.
 
-The request does not include the unique user identifier: the issuer, which knows the user's account, puts it in the HVT, and the browser and the verifier check it against resolution ((#hvt-verification)).
+The request includes neither the handle nor the unique user identifier: the issuer, which knows the user's account, puts both in the HVT, and the browser and the verifier check them against resolution ((#hvt-verification)). This lets the issuer look up the account the same way for every token type, as it does for a User Info VC, and keeps the handle, which can change, out of the request.
 
 Example:
 
@@ -694,16 +694,17 @@ Signature: sig=:MEQCIHd8Y8qYKm5e3dV8y....:
 Signature-Key: sig=hwk;kty="OKP";crv="Ed25519"; \
     x="JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs";alg="Ed25519"
 
-{"format":"hvt+jwt","account_id":"@samuelgoto.bsky.social"}
+{"format":"hvt+jwt","account_id":"1234"}
 ```
 
 On receipt of an HVT request, the issuer:
 
 1. Verifies the request headers, the HTTP Message Signature, and the `Content-Digest`, as in the request verification of [@!EVP], with `webidentity` in place of `email-verification` as the expected `Sec-Fetch-Dest`.
-2. Parses `account_id` as a handle ((#parsing)), and verifies that it is a handle of a handle type that the issuer supports ((#handles)), that `format` is the token type of that handle type (for a domain handle, `hvt+jwt`), and that `format` is in the `formats` of its metadata. If it is not, the issuer returns an `invalid_request` error ((#errors)).
-3. Checks that the cookies represent a signed-in user who controls the handle. If they do not, the issuer returns an `authentication_required` error.
-4. SHOULD resolve the handle ((#resolution)) and check that it is the authorized issuer and that resolution yields the unique user identifier of the user's account. An HVT from an issuer that is not authorized is rejected by the verifier anyway, so this check is not needed for security, but it avoids issuing HVTs that will fail.
-5. Creates an HVT ((#hvt-creation)) whose `handle` is the handle in normalized form, and whose `sub` is the unique user identifier of the user's account (for a domain handle, its DID), and returns it as the value of `issuance_token` in an `application/json` response, as in [@!USERINFO-VC] and [@!EVP]:
+2. Verifies that `format` is in the `formats` of its metadata. If it is not, the issuer returns an `invalid_request` error ((#errors)).
+3. Checks that the cookies represent a signed-in user who has the account that `account_id` identifies. If they do not, the issuer returns an `authentication_required` error.
+4. Verifies that the account has a handle of a handle type that the issuer supports ((#handles)), and that `format` is the token type of that handle type (for a domain handle, `hvt+jwt`). If it does not, the issuer returns an `invalid_request` error.
+5. SHOULD resolve the account's handle ((#resolution)) and check that it is the authorized issuer and that resolution yields the unique user identifier of the user's account. An HVT from an issuer that is not authorized is rejected by the verifier anyway, so this check is not needed for security, but it avoids issuing HVTs that will fail.
+6. Creates an HVT ((#hvt-creation)) whose `handle` is the account's handle in normalized form, and whose `sub` is the unique user identifier of the user's account (for a domain handle, its DID), and returns it as the value of `issuance_token` in an `application/json` response, as in [@!USERINFO-VC] and [@!EVP]:
 
 ```http
 HTTP/1.1 200 OK
@@ -735,7 +736,7 @@ The Handle Verification Token (HVT) is a JWT ([@!RFC7519]) issued by an issuer. 
 - `iss` (REQUIRED): The issuer identifier ((#issuer-identifier)).
 - `iat` (REQUIRED): The time the HVT was issued.
 - `cnf` (REQUIRED): A confirmation claim ([@!RFC7800]) containing the browser's public key as a `jwk`, reproduced from the `Signature-Key` header of the HVT request with the same members, including its `alg`.
-- `handle` (REQUIRED): The handle that the user controls, in normalized form ((#normalization)): the result of parsing the `account_id` of the HVT request ((#parsing)).
+- `handle` (REQUIRED): The handle of the account that the `account_id` of the HVT request identifies, in normalized form ((#normalization)). The issuer fills it in from the account: it is not in the HVT request.
 - `sub` (REQUIRED): The unique user identifier of the user's account, which the handle resolves to ((#resolution)): for a domain handle, its DID. The issuer fills it in from the account: it is not in the HVT request.
 
 Example:
@@ -784,7 +785,7 @@ Both the browser and the verifier verify the HVT:
 6. Fetch the issuer's public keys from its `jwks_uri`, and verify the HVT's signature with the key identified by `kid`.
 7. Verify that `iat` is within an acceptable time window.
 
-The browser additionally verifies that `handle` is byte-for-byte identical to the normalized form of the handle it requested, and that `cnf.jwk` matches the public key it generated. Because the HVT request does not include the unique user identifier, step 4 is what checks the `sub` that the issuer filled in. A browser that resolved the handle before the HVT request ((#protocol-flow)) MAY reuse the results of that resolution for step 4; a browser that sent the HVT request for an account that the issuer returned, before resolving its handle, resolves it in step 4.
+The browser additionally verifies that `handle` is byte-for-byte identical to the normalized form of the handle it expects (for example, the handle of the account that the user selected, as the browser displayed it), and that `cnf.jwk` matches the public key it generated. Because the HVT request includes neither the handle nor the unique user identifier, these checks and step 4 are what check the `handle` and `sub` that the issuer filled in. A browser that resolved the handle before the HVT request ((#protocol-flow)) MAY reuse the results of that resolution for step 4; a browser that sent the HVT request for an account that the issuer returned, before resolving its handle, resolves it in step 4.
 
 # Key Binding (HVT+KB) {#kb}
 
@@ -1002,6 +1003,7 @@ There are no implementations of this document yet. Prototypes of the related IdP
   - Made the HVT a token type of User Info Verifiable Credentials ([@!USERINFO-VC]), and the HVT request its issuance request, with the body `{"format", "account_id"}` and the `Sec-Fetch-Dest` `webidentity`. The request no longer includes the unique user identifier: the issuer puts it in the HVT, and the browser checks it against resolution. The response has an `issuance_token` member, as in [@!USERINFO-VC] and [@!EVP].
   - Each handle type now defines its token type, which is also its format name in browser APIs: `hvt+jwt` for domain handles.
   - Noted that a browser API can send the HVT request for an account that the issuer returned, and resolve the handle when it verifies the HVT.
+  - The `account_id` of the HVT request is the account identifier of [@!USERINFO-VC], for example the `id` of a FedCM account, rather than the handle. The issuer fills in the `handle` claim from the account, as it does `sub`.
 
 {backmatter}
 
@@ -1049,7 +1051,7 @@ The Delegation API ([@?DELEGATION]) extends FedCM ([@?FEDCM]) so that the browse
 - The accounts that the accounts endpoint returns carry a `handle` member, which the Delegation API defines, with the account's handle as it is displayed, with a leading `@`, such as `@alice.example`.
 - When the user types a handle, the IdP Registration API uses the Delegation API's issuer discovery, which parses and resolves it as described in (#parsing) and (#resolution), and treats its authorized issuer as the issuer to register and to ask.
 - A verifier asks for handles by federation, such as `https://atproto.com`. The browser offers the handles whose issuers list that federation in the `federations` member of their issuer metadata.
-- When the user selects an account, or types a handle, the browser obtains an HVT from the issuer with the issuance request of the Delegation API, which is the HVT request ((#token-request-details)), with the body `{"format": "hvt+jwt", "account_id": "@alice.example"}`, rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer. The issuer fills in `sub`.
+- When the user selects an account, or types a handle, the browser obtains an HVT from the issuer with the issuance request of the Delegation API, which is the HVT request ((#token-request-details)), with the body `{"format": "hvt+jwt", "account_id": "1234"}`, where `1234` is the `id` of the account, rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer. The issuer fills in `handle` and `sub`.
 - When the user selected an account, the browser resolves its handle after issuance, when it verifies the HVT ((#hvt-verification)), as its format's authority check. It then creates the KB-JWT ((#kb)), and delivers the HVT+KB to the verifier, which verifies it as described in (#verification).
 
 # Acknowledgments

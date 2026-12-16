@@ -366,7 +366,7 @@ This is how IndieAuth websites already name their authorization endpoints ([@?IN
 
 # Issuance and Verification {#issuance}
 
-Issuance and verification are those of [@!HVP], for which a URL handle is a handle of the URL handle type, with the syntax and normalization of (#url-handles), the resolution of (#resolution), and the token type `uvt+jwt`. Its unique user identifier is an `https` URL.
+Issuance and verification are those of [@!HVP], for which a URL handle is a handle of the URL handle type, with the syntax and normalization of (#url-handles), the resolution of (#resolution), and the token type `uvt+jwt`. Its unique user identifier is an `https` URL. In particular, a UVT can have the selectively disclosable profile claims of an HVT, such as `name`, `email`, and `picture` ([@!HVP]).
 
 The HVT of a URL handle is a *URL Verification Token* (UVT): an HVT whose `typ` is `uvt+jwt`. `uvt+jwt` is also the `format` of the HVT request for a URL handle, and the name of the format in browser APIs, and an issuer that issues UVTs lists it in the `formats` of its issuer metadata, which it serves in its `/.well-known/web-identity` file, as [@!HVP] describes for every handle type. In a browser API that supports URL handles, such as an extension of the IdP Registration API ([@?IDP-REGISTRATION]), the accounts that an issuer returns carry their URL handle in their `handle` member, as is, without a leading `@`.
 
@@ -493,6 +493,7 @@ There are no implementations of this document yet.
 - draft-goto-url-handle-verification-01
   - Defined the URL Verification Token (UVT), the HVT of URL handles, with the token type and format `uvt+jwt`, and registered the `application/uvt+jwt` media type.
   - Aligned with [@!HVP]: the HVT request has the body `{"format": "uvt+jwt", "account_id": ...}`, whose `account_id` is the account identifier, rather than the URL handle, the issuer metadata is in the `/.well-known/web-identity` file, and accounts carry their URL handle in their `handle` member.
+  - Noted that a UVT can have the profile claims of an HVT, as selective disclosures.
 
 {backmatter}
 

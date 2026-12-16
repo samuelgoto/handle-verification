@@ -401,7 +401,7 @@ A resolving party that implements [@!HVP] but not this document ignores the `me=
 
 # Issuance and Verification {#issuance}
 
-Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles), the resolution of (#resolve-user), and the token type `usvt+jwt`. Its unique user identifier is an `https` URL, which the issuer puts in the `sub` claim of the HVT, while the `handle` claim of the HVT is the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier.
+Issuance and verification are those of [@!HVP], for which a username handle is a handle of the username handle type, with the syntax and normalization of (#username-handles), the resolution of (#resolve-user), and the token type `usvt+jwt`. Its unique user identifier is an `https` URL, which the issuer puts in the `sub` claim of the HVT, while the `handle` claim of the HVT is the username handle: unlike a URL handle, a username handle is not replaced by its unique user identifier. A USVT can have the selectively disclosable profile claims of an HVT, such as `name`, `email`, and `picture` ([@!HVP]).
 
 The HVT of a username handle is a *Username Verification Token* (USVT): an HVT whose `typ` is `usvt+jwt`. `usvt+jwt` is also the `format` of the HVT request for a username handle, and the name of the format in browser APIs, and an issuer that issues USVTs lists it in the `formats` of its issuer metadata ([@!HVP]).
 
@@ -540,6 +540,7 @@ There are no implementations of this document yet.
   - Defined the Username Verification Token (USVT), the HVT of username handles, with the token type and format `usvt+jwt`, and registered the `application/usvt+jwt` media type.
   - Aligned with [@!HVP]: the HVT request has the body `{"format": "usvt+jwt", "account_id": ...}`, whose `account_id` is the account identifier, rather than the username handle, and the `Sec-Fetch-Dest` `webidentity`, and the issuer fills in `sub`.
   - Noted that browser support for username handles, and for domain handles that name other handles, is deferred, and added an open issue on the collision with FedCM's `username` member.
+  - Noted that a USVT can have the profile claims of an HVT, as selective disclosures.
 
 {backmatter}
 

@@ -721,7 +721,7 @@ A browser API built on FedCM, such as the Delegation API ([@?DELEGATION]), can a
 
 # Handle Verification Token (HVT) {#hvt}
 
-The Handle Verification Token (HVT) is a JWT ([@!RFC7519]) issued by an issuer. It contains a handle, the unique user identifier that the handle resolves to, and the browser's public key.
+The Handle Verification Token (HVT) is an SD-JWT ([@!I-D.ietf-oauth-selective-disclosure-jwt]) issued by an issuer. It contains a handle, the unique user identifier that the handle resolves to, and the browser's public key, and can contain other claims about the user, such as their name, as selective disclosures ((#profile-claims)).
 
 ## HVT Structure {#hvt-structure}
 
@@ -738,6 +738,9 @@ The Handle Verification Token (HVT) is a JWT ([@!RFC7519]) issued by an issuer. 
 - `cnf` (REQUIRED): A confirmation claim ([@!RFC7800]) containing the browser's public key as a `jwk`, reproduced from the `Signature-Key` header of the HVT request with the same members, including its `alg`.
 - `handle` (REQUIRED): The handle of the account that the `account_id` of the HVT request identifies, in normalized form ((#normalization)). The issuer fills it in from the account: it is not in the HVT request.
 - `sub` (REQUIRED): The unique user identifier of the user's account, which the handle resolves to ((#resolution)): for a domain handle, its DID. The issuer fills it in from the account: it is not in the HVT request.
+- `_sd` and `_sd_alg` (OPTIONAL): The digests of the HVT's disclosures, and the hash algorithm that computed them, as in [@!I-D.ietf-oauth-selective-disclosure-jwt], if the HVT has profile claims ((#profile-claims)).
+
+`handle` and `sub` are always in the clear, and are never selectively disclosable: the browser and the verifier need them to verify the HVT ((#hvt-verification)).
 
 Example:
 
@@ -754,13 +757,30 @@ Example:
     }
   },
   "handle": "samuelgoto.bsky.social",
-  "sub": "did:plc:bftbdgcbe4zclvpkboe4hleq"
+  "sub": "did:plc:bftbdgcbe4zclvpkboe4hleq",
+  "_sd": ["6phoD5MBMETkuf5BYia7JD01dubqJSwGuz-o_9M206E", "..."],
+  "_sd_alg": "sha-256"
 }
 ```
 
+And its disclosures, before base64url encoding:
+
+```json
+["6403945e2c0a34a4", "name", "Sam Goto"]
+["d2b06c1b8a5c7a3e", "picture", "https://bsky.social/samuelgoto.jpg"]
+```
+
+### Profile Claims {#profile-claims}
+
+An HVT MAY have claims about the user other than `handle` and `sub`, such as their name, email address, or picture, which this document calls *profile claims*. Each profile claim is a selectively disclosable top-level claim, named and valued as the claims of a User Info VC ([@!USERINFO-VC]): the standard claims of OpenID Connect, such as `name`, `email`, and `picture`, and the members of a FedCM account ([@?FEDCM]). The issuer includes the profile claims of the account that `account_id` identifies that it is willing to share, and omits the others.
+
+This lets a browser API that requests profile claims, such as the `name`, `email`, and `picture` fields that FedCM requests by default, request an HVT too: the browser discloses the profile claims that the verifier requested and that the user agreed to share, and removes the others ((#kb)), as for a User Info VC.
+
+The issuer is the authority for the profile claims of an HVT, as it is for the claims of a User Info VC: resolution ((#resolution)) establishes that the issuer is authorized for the handle, not for the profile claims (see (#profile-claims-security)).
+
 ### Format
 
-As with the EVT, the HVT has a `~` appended to it for compatibility with SD-JWT with Key Binding ([@!I-D.ietf-oauth-selective-disclosure-jwt]).
+The HVT is an SD-JWT in the compact form `<Issuer-signed JWT>~<Disclosure 1>~...~<Disclosure N>~`, or `<Issuer-signed JWT>~` if it has no profile claims, as the EVT of [@!EVP] and the tokens of [@!USERINFO-VC].
 
 ## HVT Creation {#hvt-creation}
 
@@ -768,8 +788,9 @@ After verifying the request and authenticating the user, the issuer:
 
 1. Constructs the header with `alg`, `kid`, and `typ`.
 2. Constructs the payload with `iss`, `iat`, `cnf` (containing the public key from the `Signature-Key` header, including its `alg` member), `handle`, and `sub`.
-3. Signs the JWT with the private key identified by `kid`.
-4. Appends `~` to the signed JWT.
+3. For each profile claim that it includes ((#profile-claims)), creates a disclosure, and adds its digest to `_sd`, as in [@!I-D.ietf-oauth-selective-disclosure-jwt]. If there are any, sets `_sd_alg`.
+4. Signs the JWT with the private key identified by `kid`.
+5. Appends `~` to the signed JWT, and each disclosure followed by `~`.
 
 ## HVT Verification {#hvt-verification}
 
@@ -784,16 +805,19 @@ Both the browser and the verifier verify the HVT:
 5. Fetch the issuer metadata from `iss` ((#issuer-metadata)).
 6. Fetch the issuer's public keys from its `jwks_uri`, and verify the HVT's signature with the key identified by `kid`.
 7. Verify that `iat` is within an acceptable time window.
+8. Verify that the digest of each disclosure is in the `_sd` claim, and that no disclosure is for `handle`, `sub`, or another claim of the Issuer-signed JWT.
 
 The browser additionally verifies that `handle` is byte-for-byte identical to the normalized form of the handle it expects (for example, the handle of the account that the user selected, as the browser displayed it), and that `cnf.jwk` matches the public key it generated. Because the HVT request includes neither the handle nor the unique user identifier, these checks and step 4 are what check the `handle` and `sub` that the issuer filled in. A browser that resolved the handle before the HVT request ((#protocol-flow)) MAY reuse the results of that resolution for step 4; a browser that sent the HVT request for an account that the issuer returned, before resolving its handle, resolves it in step 4.
 
 # Key Binding (HVT+KB) {#kb}
 
-Key binding is the key binding of [@!EVP], with the HVT in place of the EVT. The browser creates a KB-JWT whose `aud` is the verifier's origin, whose `nonce` is the verifier's session nonce, and whose `sd_hash` is the hash of the HVT (including its trailing `~`), and signs it with its private key. The HVT+KB is:
+Key binding is the disclosure and key binding of [@!USERINFO-VC], with the HVT as the token. The browser removes the disclosures of the profile claims that the verifier didn't ask for, or that the user didn't agree to share. Then it creates a KB-JWT, as in [@!EVP], whose `aud` is the verifier's origin, whose `nonce` is the verifier's session nonce, and whose `sd_hash` is the hash of the HVT with the disclosures it kept (including its trailing `~`), and signs it with its private key. The HVT+KB is:
 
 ```
-<HVT>~<KB-JWT>
+<Issuer-signed JWT>~<Disclosure 1>~...~<Disclosure M>~<KB-JWT>
 ```
+
+With no disclosures, it is `<Issuer-signed JWT>~<KB-JWT>`, which is the form of the EVT+KB of [@!EVP].
 
 The HVT+KB is compatible with SD-JWT with Key Binding ([@!I-D.ietf-oauth-selective-disclosure-jwt]), in the same way as the EVT+KB.
 
@@ -801,11 +825,11 @@ The HVT+KB is compatible with SD-JWT with Key Binding ([@!I-D.ietf-oauth-selecti
 
 The verifier receives the HVT+KB, and verifies it by:
 
-1. Verifying the KB-JWT as in [@!EVP], with the HVT in place of the EVT: its `alg` matches the `alg` of the HVT's `cnf.jwk`, its `aud` is the verifier's origin, its `nonce` is the session's nonce, its `iat` is recent, and its `sd_hash` is the hash of the HVT.
+1. Verifying the KB-JWT as in [@!EVP], with the HVT in place of the EVT: its `alg` matches the `alg` of the HVT's `cnf.jwk`, its `aud` is the verifier's origin, its `nonce` is the session's nonce, its `iat` is recent, and its `sd_hash` is the hash of the HVT+KB without the KB-JWT.
 2. Verifying the HVT as described in (#hvt-verification), including resolving the handle itself.
 3. Verifying the KB-JWT's signature with the public key in the HVT's `cnf.jwk`.
 
-If all verification steps pass, the verifier has verified that the user controls the handle in the `handle` claim. The verifier SHOULD identify the user's account by the unique user identifier in the `sub` claim, and treat the `handle` as a mutable attribute of the account ((#reassignment)).
+If all verification steps pass, the verifier has verified that the user controls the handle in the `handle` claim, and has learned the disclosed profile claims, as vouched for by the issuer. The verifier SHOULD identify the user's account by the unique user identifier in the `sub` claim, and treat the `handle` as a mutable attribute of the account ((#reassignment)).
 
 The verifier MUST perform its own resolution in step 2, and MUST NOT rely on resolution results provided by the browser. The verifier's resolution is what establishes that the issuer is authorized for the handle.
 
@@ -818,6 +842,10 @@ As in [@!EVP], the browser intermediates between the verifier and the issuer. Th
 ## Handles Are Public Identifiers
 
 Handles and unique user identifiers are public by design: they are meant to be shared, are the same at every site, and are linked to the user's public activity in the AT Protocol or ActivityPub. A verifier that receives a handle can correlate the user with other verifiers that receive the same handle, and with the user's public activity under that handle. HVP does not change this, and offers no equivalent of the private email addresses of [@!EVP]. Browser APIs that use HVP should make clear to the user that the verifier will learn their handle and unique user identifier.
+
+## Profile Claims {#profile-claims-privacy}
+
+The profile claims of an HVT ((#profile-claims)) are selectively disclosable, so that the verifier learns only the ones it asked for and that the user agreed to share, as with a User Info VC ([@!USERINFO-VC]). The `handle` and `sub` claims, on the other hand, are always disclosed. A verifier that asks for profile claims along with a handle can link them to the user's public activity under that handle, so browser APIs should make clear to the user which profile claims the verifier will learn.
 
 ## Resolution Traffic
 
@@ -852,6 +880,10 @@ Handles can be reassigned: a domain can expire and be re-registered, and a hosti
 ## Server-Side Request Forgery {#ssrf}
 
 Resolution makes a verifier fetch URLs derived from user-controlled input. Verifiers MUST resolve only `https` URLs, MUST NOT fetch URLs whose host resolves to a loopback, link-local, or private IP address, and SHOULD apply limits on redirects, response size, and time.
+
+## Profile Claims Are Vouched for by the Issuer {#profile-claims-security}
+
+Resolution establishes that the issuer is authorized for the handle, but not for the profile claims of an HVT ((#profile-claims)): the issuer is the authority for those, as for the claims of a User Info VC ([@!USERINFO-VC]). In particular, an `email` claim in an HVT is vouched for by the handle's issuer, not by the issuer that the email domain delegates to, as an EVT of [@!EVP] is. A verifier that needs a verified email address uses [@!EVP] for it, and treats the profile claims of an HVT as it would treat the claims of a User Info VC from the same issuer.
 
 ## Token Confusion
 
@@ -1004,6 +1036,7 @@ There are no implementations of this document yet. Prototypes of the related IdP
   - Each handle type now defines its token type, which is also its format name in browser APIs: `hvt+jwt` for domain handles.
   - Noted that a browser API can send the HVT request for an account that the issuer returned, and resolve the handle when it verifies the HVT.
   - The `account_id` of the HVT request is the account identifier of [@!USERINFO-VC], for example the `id` of a FedCM account, rather than the handle. The issuer fills in the `handle` claim from the account, as it does `sub`.
+  - The HVT can have profile claims, such as `name`, `email`, and `picture`, as selective disclosures, as a User Info VC does, so that a browser API that requests them can request an HVT too. `handle` and `sub` remain in the clear.
 
 {backmatter}
 
@@ -1051,7 +1084,8 @@ The Delegation API ([@?DELEGATION]) extends FedCM ([@?FEDCM]) so that the browse
 - The accounts that the accounts endpoint returns carry a `handle` member, which the Delegation API defines, with the account's handle as it is displayed, with a leading `@`, such as `@alice.example`.
 - When the user types a handle, the IdP Registration API uses the Delegation API's issuer discovery, which parses and resolves it as described in (#parsing) and (#resolution), and treats its authorized issuer as the issuer to register and to ask.
 - A verifier asks for handles by federation, such as `https://atproto.com`. The browser offers the handles whose issuers list that federation in the `federations` member of their issuer metadata.
-- When the user selects an account, or types a handle, the browser obtains an HVT from the issuer with the issuance request of the Delegation API, which is the HVT request ((#token-request-details)), with the body `{"format": "hvt+jwt", "account_id": "1234"}`, where `1234` is the `id` of the account, rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer. The issuer fills in `handle` and `sub`.
+- When the user selects an account, or types a handle, the browser obtains an HVT from the issuer with the issuance request of the Delegation API, which is the HVT request ((#token-request-details)), with the body `{"format": "hvt+jwt", "account_id": "1234"}`, where `1234` is the `id` of the account, rather than with FedCM's identity assertion endpoint, which would reveal the verifier to the issuer. The issuer fills in `handle` and `sub`, and can add profile claims ((#profile-claims)).
+- When the verifier requests fields, such as the `name`, `email`, and `picture` that FedCM requests by default, the browser discloses the profile claims of the HVT that are among them, and that the user agreed to share.
 - When the user selected an account, the browser resolves its handle after issuance, when it verifies the HVT ((#hvt-verification)), as its format's authority check. It then creates the KB-JWT ((#kb)), and delivers the HVT+KB to the verifier, which verifies it as described in (#verification).
 
 # Acknowledgments
